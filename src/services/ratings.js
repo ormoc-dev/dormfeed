@@ -74,7 +74,7 @@ export const ratingsService = {
         created_at,
         updated_at,
         user_id,
-        profiles (
+        profiles!ratings_user_id_profiles_fkey (
           full_name,
           avatar_url,
           email
@@ -105,7 +105,7 @@ export const ratingsService = {
         created_at,
         updated_at,
         user_id,
-        profiles (
+        profiles!ratings_user_id_profiles_fkey (
           full_name,
           avatar_url,
           email,

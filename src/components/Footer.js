@@ -6,7 +6,7 @@ export function Footer() {
   footer.className = 'footer';
   footer.innerHTML = `
     <p>© ${new Date().getFullYear()} ${escapeHtml(SITE.name)}</p>
-    <p class="footer__muted">Honest ratings from residents · Powered by Supabase</p>
+    <p class="footer__muted">Honest ratings from residents · Powered by Everyday Solution</p>
   `;
   return footer;
 }

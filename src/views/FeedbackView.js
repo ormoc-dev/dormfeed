@@ -64,6 +64,20 @@ function distributionHtml(stats) {
 
 const SAVED_KEY = 'oad-dorm-saved';
 
+function showToast(message) {
+  document.querySelector('.toast')?.remove();
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.setAttribute('role', 'status');
+  toast.textContent = message;
+  document.body.appendChild(toast);
+  requestAnimationFrame(() => toast.classList.add('is-on'));
+  window.setTimeout(() => {
+    toast.classList.remove('is-on');
+    window.setTimeout(() => toast.remove(), 280);
+  }, 2800);
+}
+
 function isPlaceSaved() {
   return localStorage.getItem(SAVED_KEY) === '1';
 }
@@ -103,6 +117,10 @@ function galleryHtml() {
 
   return `
     <section class="gallery" aria-label="Photos of ${escapeHtml(SITE.name)}">
+      <header class="gallery__heading">
+        <h2 class="gallery__title">Photos</h2>
+        <p class="gallery__desc">Rooms, lobby, bathroom, and the court beside the dormitory.</p>
+      </header>
       <div class="gallery__main">
         <button type="button" class="gallery__open" id="gallery-open" aria-label="View larger photo">
           <img id="gallery-main" src="${escapeHtml(photos[0].src)}" alt="${escapeHtml(photos[0].alt)}" />
@@ -127,7 +145,6 @@ function galleryHtml() {
           .join('')}
       </div>
     </section>
-    <p class="gallery-credit muted">Photos from the Google listing for ${escapeHtml(SITE.name)}.</p>
   `;
 }
 
@@ -343,25 +360,27 @@ export function FeedbackView() {
 
     section.innerHTML = `
       <div class="hero">
-        <p class="eyebrow">${escapeHtml(SITE.location)}</p>
-        <h1>${escapeHtml(SITE.name)}</h1>
-        <p class="hero__lead">${escapeHtml(SITE.description)}</p>
-        <ul class="place-facts">
-          <li>
-            <span>Address</span>
-            ${escapeHtml(SITE.address)}
-          </li>
-          <li>
-            <span>Phone</span>
-            <a href="tel:${escapeHtml(SITE.phone.replace(/\s/g, ''))}">${escapeHtml(SITE.phone)}</a>
-          </li>
-        </ul>
-        ${placeActionsHtml()}
-        ${
-          user
-            ? `<div class="hero__actions"><a class="btn btn--primary" href="#rate-panel">Rate this dormitory</a></div>`
-            : ''
-        }
+        <div class="hero__copy">
+          <p class="eyebrow">${escapeHtml(SITE.location)}</p>
+          <h1>${escapeHtml(SITE.name)}</h1>
+          <p class="hero__lead">${escapeHtml(SITE.description)}</p>
+          <ul class="place-facts">
+            <li>
+              <span>Address</span>
+              ${escapeHtml(SITE.address)}
+            </li>
+            <li>
+              <span>Phone</span>
+              <a href="tel:${escapeHtml(SITE.phone.replace(/\s/g, ''))}">${escapeHtml(SITE.phone)}</a>
+            </li>
+          </ul>
+          ${placeActionsHtml()}
+          ${
+            user
+              ? `<div class="hero__actions"><a class="btn btn--primary" href="#rate-panel">Rate this dormitory</a></div>`
+              : ''
+          }
+        </div>
       </div>
 
       ${galleryHtml()}
@@ -372,7 +391,7 @@ export function FeedbackView() {
           : ''
       }
 
-      <div class="summary-panel panel">
+      <div class="summary-panel">
         <div class="summary-score">
           <div class="summary-score__value">${avgLabel(stats.avg_overall)}</div>
           ${starsHtml(stats.avg_overall, { size: 'lg' })}
@@ -578,6 +597,7 @@ export function FeedbackView() {
         },
         onSubmit: async (payload) => {
           await ratingsService.upsertMine(user.id, payload);
+          showToast(mine ? 'Your rating was updated.' : 'Your rating was submitted.');
           await load();
           window.location.hash = '#/';
         },
