@@ -235,13 +235,32 @@ function commentItem(comment) {
   `;
 }
 
+function reviewMenuHtml() {
+  return `
+    <div class="review-menu">
+      <button type="button" class="review-menu__btn" aria-label="Review options" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <circle cx="12" cy="5" r="1.7" fill="currentColor"></circle>
+          <circle cx="12" cy="12" r="1.7" fill="currentColor"></circle>
+          <circle cx="12" cy="19" r="1.7" fill="currentColor"></circle>
+        </svg>
+      </button>
+      <div class="review-menu__panel" role="menu" hidden>
+        <button type="button" role="menuitem" data-edit>Edit</button>
+        <button type="button" role="menuitem" data-delete>Delete</button>
+      </div>
+    </div>
+  `;
+}
+
 function reviewCard(rating, extras) {
   const profile = rating.profiles;
   const name = displayName(profile);
-  const { likes = 0, dislikes = 0, mine = null, comments = [] } = extras || {};
+  const { likes = 0, dislikes = 0, mine = null, comments = [], own = false } = extras || {};
 
   return `
-    <article class="review-card" data-rating-id="${escapeHtml(rating.id)}">
+    <article class="review-card${own ? ' review-card--own' : ''}" data-rating-id="${escapeHtml(rating.id)}">
+      ${own ? reviewMenuHtml() : ''}
       <header class="review-card__head">
         ${personAvatar(profile, name)}
         <div>
@@ -260,6 +279,7 @@ function reviewCard(rating, extras) {
         <span>Safety ${rating.safety || '—'}★</span>
         <span>Facilities ${rating.facilities || '—'}★</span>
       </div>
+      ${own ? `<div class="review-editor" hidden></div>` : ''}
       <div class="review-react">
         <button type="button" class="react-btn ${mine === 'like' ? 'is-on' : ''}" data-reaction="like" aria-pressed="${mine === 'like'}">
           Like <span class="react-count">${likes}</span>
@@ -402,7 +422,7 @@ export function FeedbackView() {
         </div>
       </div>
 
-      <div id="rate-panel" class="panel rate-panel"></div>
+      ${mine ? '' : `<div id="rate-panel" class="panel rate-panel"></div>`}
 
       <div class="reviews-block">
         <h2>Resident reviews</h2>
@@ -410,7 +430,13 @@ export function FeedbackView() {
           ${
             reviews.length
               ? reviews
-                  .map((rating) => reviewCard(rating, { ...reactionFor(rating.id), comments: commentsFor(rating.id) }))
+                  .map((rating) =>
+                    reviewCard(rating, {
+                      ...reactionFor(rating.id),
+                      comments: commentsFor(rating.id),
+                      own: Boolean(user && rating.user_id === user.id),
+                    })
+                  )
                   .join('')
               : `<p class="muted">No reviews yet. Be the first to rate.</p>`
           }
@@ -555,8 +581,24 @@ export function FeedbackView() {
       });
     };
 
+    const previewDraft = (payload) => {
+      if (!user) return;
+      const draft = {
+        user_id: user.id,
+        overall: Number(payload.overall) || 0,
+        cleanliness: Number(payload.cleanliness) || 0,
+        safety: Number(payload.safety) || 0,
+        facilities: Number(payload.facilities) || 0,
+      };
+      const others = reviews.filter((review) => review.user_id !== user.id);
+      const hasScore = Object.entries(draft).some(
+        ([key, value]) => key !== 'user_id' && Number(value) >= 1
+      );
+      paintSummary(statsFromReviews(hasScore ? [...others, draft] : others));
+    };
+
     const ratePanel = section.querySelector('#rate-panel');
-    if (!user) {
+    if (ratePanel && !user) {
       ratePanel.innerHTML = `
         <h2>Want to leave a rating?</h2>
         <p class="muted">Sign in with your Google account so we can keep reviews genuine (one rating per person).</p>
@@ -573,32 +615,32 @@ export function FeedbackView() {
           alert(err.message || 'Google sign-in failed.');
         }
       });
-    } else {
+    } else if (ratePanel) {
       const form = RatingForm({
         existing: mine,
-        onChange: (payload) => {
-          const draft = {
-            user_id: user.id,
-            overall: Number(payload.overall) || 0,
-            cleanliness: Number(payload.cleanliness) || 0,
-            safety: Number(payload.safety) || 0,
-            facilities: Number(payload.facilities) || 0,
-          };
-          const others = reviews.filter((review) => review.user_id !== user.id);
-          const hasScore = Object.entries(draft).some(
-            ([key, value]) => key !== 'user_id' && Number(value) >= 1
-          );
-          paintSummary(statsFromReviews(hasScore ? [...others, draft] : others));
-        },
+        onChange: previewDraft,
         onSubmit: async (payload) => {
           await ratingsService.upsertMine(user.id, payload);
-          showToast(mine ? 'Your rating was updated.' : 'Your rating was submitted.');
+          showToast('Your rating was submitted.');
           await load();
           window.location.hash = '#/';
         },
       });
       ratePanel.appendChild(form);
     }
+
+    const closeMenus = (except) => {
+      section.querySelectorAll('.review-menu__panel').forEach((panel) => {
+        if (except && panel === except) return;
+        panel.hidden = true;
+        panel.parentElement?.querySelector('.review-menu__btn')?.setAttribute('aria-expanded', 'false');
+      });
+    };
+
+    section.addEventListener('click', (event) => {
+      if (event.target.closest('.review-menu')) return;
+      closeMenus();
+    });
 
     const setCardStatus = (card, message) => {
       const status = card.querySelector('.review-card__status');
@@ -621,6 +663,68 @@ export function FeedbackView() {
 
     section.querySelectorAll('.review-card').forEach((card) => {
       const ratingId = card.dataset.ratingId;
+      const menuBtn = card.querySelector('.review-menu__btn');
+      const menuPanel = card.querySelector('.review-menu__panel');
+      const editor = card.querySelector('.review-editor');
+
+      const closeEditor = () => {
+        if (!editor) return;
+        editor.hidden = true;
+        editor.replaceChildren();
+        card.querySelector('.review-card__body')?.removeAttribute('hidden');
+        card.querySelector('.review-card__aspects')?.removeAttribute('hidden');
+      };
+
+      menuBtn?.addEventListener('click', () => {
+        const willOpen = menuPanel.hidden;
+        closeMenus(willOpen ? menuPanel : null);
+        menuPanel.hidden = !willOpen;
+        menuBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      card.querySelector('[data-edit]')?.addEventListener('click', () => {
+        closeMenus();
+        if (!editor.hidden) {
+          closeEditor();
+          return;
+        }
+
+        const rating = reviews.find((row) => row.id === ratingId) || mine;
+        card.querySelector('.review-card__body')?.setAttribute('hidden', '');
+        card.querySelector('.review-card__aspects')?.setAttribute('hidden', '');
+        editor.hidden = false;
+        editor.replaceChildren(
+          RatingForm({
+            existing: rating,
+            compact: true,
+            onCancel: closeEditor,
+            onChange: previewDraft,
+            onSubmit: async (payload) => {
+              await ratingsService.upsertMine(user.id, payload);
+              showToast('Your rating was updated.');
+              await load();
+            },
+          })
+        );
+      });
+
+      card.querySelector('[data-delete]')?.addEventListener('click', async () => {
+        closeMenus();
+        if (!window.confirm('Delete your review?')) return;
+        try {
+          await ratingsService.remove(ratingId);
+          showToast('Your review was deleted.');
+          await load();
+        } catch (err) {
+          const message = err?.message || '';
+          setCardStatus(
+            card,
+            /permission denied|row-level security|42501/i.test(message)
+              ? 'Run supabase/ratings.sql in the Supabase SQL Editor so you can delete your own review, then refresh.'
+              : message || 'Could not delete your review.'
+          );
+        }
+      });
 
       card.querySelectorAll('[data-reaction]').forEach((btn) => {
         btn.addEventListener('click', async () => {

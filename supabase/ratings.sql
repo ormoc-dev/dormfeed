@@ -64,9 +64,10 @@ create policy "Users can update own rating"
   with check (auth.uid() = user_id or public.is_admin());
 
 drop policy if exists "Admins can delete ratings" on public.ratings;
-create policy "Admins can delete ratings"
+drop policy if exists "Users can delete own rating" on public.ratings;
+create policy "Users can delete own rating"
   on public.ratings for delete
-  using (public.is_admin());
+  using (auth.uid() = user_id or public.is_admin());
 
 create or replace view public.rating_stats as
 select

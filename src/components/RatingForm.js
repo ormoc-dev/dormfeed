@@ -7,14 +7,19 @@ const ASPECTS = [
   { key: 'facilities', label: 'Facilities' },
 ];
 
-export function RatingForm({ existing = null, onSubmit, onChange }) {
+export function RatingForm({ existing = null, onSubmit, onChange, compact = false, onCancel }) {
   const form = document.createElement('form');
   form.className = 'rating-form';
   form.noValidate = true;
+  const saveLabel = existing ? 'Save changes' : 'Submit rating';
 
   form.innerHTML = `
-    <h2>${existing ? 'Update your rating' : 'Leave a rating'}</h2>
-    <p class="muted">Signed in with Google — one review per account.</p>
+    ${
+      compact
+        ? ''
+        : `<h2>${existing ? 'Update your rating' : 'Leave a rating'}</h2>
+    <p class="muted">Signed in with Google — one review per account.</p>`
+    }
 
     <div class="field">
       <span class="field__label">Overall rating *</span>
@@ -46,8 +51,11 @@ export function RatingForm({ existing = null, onSubmit, onChange }) {
       >${escapeHtml(existing?.comment || '')}</textarea>
     </label>
 
-    <p class="form-error" id="form-error" hidden></p>
-    <button type="submit" class="btn btn--primary">${existing ? 'Save changes' : 'Submit rating'}</button>
+    <p class="form-error" hidden></p>
+    <div class="rating-form__actions">
+      ${onCancel ? `<button type="button" class="btn btn--ghost" data-cancel>Cancel</button>` : ''}
+      <button type="submit" class="btn btn--primary">${saveLabel}</button>
+    </div>
   `;
 
   const readValues = () => Object.fromEntries(new FormData(form).entries());
@@ -56,7 +64,7 @@ export function RatingForm({ existing = null, onSubmit, onChange }) {
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const errorEl = form.querySelector('#form-error');
+    const errorEl = form.querySelector('.form-error');
     const submitBtn = form.querySelector('button[type="submit"]');
     const data = Object.fromEntries(new FormData(form).entries());
 
@@ -76,9 +84,11 @@ export function RatingForm({ existing = null, onSubmit, onChange }) {
       errorEl.hidden = false;
       errorEl.textContent = err.message || 'Could not save your rating.';
       submitBtn.disabled = false;
-      submitBtn.textContent = existing ? 'Save changes' : 'Submit rating';
+      submitBtn.textContent = saveLabel;
     }
   });
+
+  form.querySelector('[data-cancel]')?.addEventListener('click', () => onCancel?.());
 
   return form;
 }
