@@ -73,7 +73,6 @@
   display: flex;
   gap: 0.25rem;
   list-style: none;
-  margin-left: auto;
 }
 
 .navbar__links a {
@@ -94,6 +93,8 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .navbar__user {
