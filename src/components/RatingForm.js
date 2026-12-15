@@ -8,7 +8,7 @@ const ASPECTS = [
   { key: 'value_for_money', label: 'Value for money' },
 ];
 
-export function RatingForm({ existing = null, onSubmit }) {
+export function RatingForm({ existing = null, onSubmit, onChange }) {
   const form = document.createElement('form');
   form.className = 'rating-form';
   form.noValidate = true;
@@ -17,22 +17,22 @@ export function RatingForm({ existing = null, onSubmit }) {
     <h2>${existing ? 'Update your rating' : 'Leave a rating'}</h2>
     <p class="muted">Signed in with Google — one review per account.</p>
 
-    <label class="field">
+    <div class="field">
       <span class="field__label">Overall rating *</span>
       ${starsHtml(existing?.overall || 0, { interactive: true, name: 'overall', size: 'lg' })}
-    </label>
+    </div>
 
     <div class="aspect-grid">
       ${ASPECTS.map(
         (aspect) => `
-        <label class="field">
+        <div class="field">
           <span class="field__label">${escapeHtml(aspect.label)}</span>
           ${starsHtml(existing?.[aspect.key] || 0, {
             interactive: true,
             name: aspect.key,
             size: 'sm',
           })}
-        </label>
+        </div>
       `
       ).join('')}
     </div>
@@ -51,7 +51,9 @@ export function RatingForm({ existing = null, onSubmit }) {
     <button type="submit" class="btn btn--primary">${existing ? 'Save changes' : 'Submit rating'}</button>
   `;
 
-  bindStarInputs(form);
+  const readValues = () => Object.fromEntries(new FormData(form).entries());
+
+  bindStarInputs(form, () => onChange?.(readValues()));
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();

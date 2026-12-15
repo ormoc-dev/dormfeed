@@ -13,6 +13,32 @@ import {
   initials,
 } from '../utils/helpers.js';
 
+function statsFromReviews(list) {
+  const rows = Array.isArray(list) ? list : [];
+  const scored = rows.filter((row) => Number(row.overall) >= 1);
+  const avgOf = (key) => {
+    const values = rows.map((row) => Number(row[key])).filter((value) => value >= 1 && value <= 5);
+    if (!values.length) return 0;
+    const total = values.reduce((sum, value) => sum + value, 0);
+    return Math.round((total / values.length) * 100) / 100;
+  };
+  const count = (star) => scored.filter((row) => Number(row.overall) === star).length;
+
+  return {
+    total_reviews: scored.length,
+    avg_overall: avgOf('overall'),
+    avg_cleanliness: avgOf('cleanliness'),
+    avg_safety: avgOf('safety'),
+    avg_facilities: avgOf('facilities'),
+    avg_value: avgOf('value_for_money'),
+    five_star: count(5),
+    four_star: count(4),
+    three_star: count(3),
+    two_star: count(2),
+    one_star: count(1),
+  };
+}
+
 function distributionHtml(stats) {
   const total = Number(stats.total_reviews) || 0;
   const rows = [
@@ -430,6 +456,31 @@ export function FeedbackView() {
       setStatus('Link copied.');
     });
 
+    const paintSummary = (nextStats) => {
+      const panel = section.querySelector('.summary-panel');
+      if (!panel) return;
+      const score = panel.querySelector('.summary-score__value');
+      const count = panel.querySelector('.summary-score .muted');
+      const dist = panel.querySelector('.summary-dist');
+      const stars = panel.querySelector('.summary-score .stars');
+      if (score) score.textContent = avgLabel(nextStats.avg_overall);
+      if (stars) stars.outerHTML = starsHtml(nextStats.avg_overall, { size: 'lg' });
+      if (count) {
+        const total = Number(nextStats.total_reviews) || 0;
+        count.textContent = `${total} review${total === 1 ? '' : 's'}`;
+      }
+      if (dist) dist.innerHTML = distributionHtml(nextStats);
+      const aspectValues = [
+        nextStats.avg_cleanliness,
+        nextStats.avg_safety,
+        nextStats.avg_facilities,
+        nextStats.avg_value,
+      ];
+      panel.querySelectorAll('.summary-aspects strong').forEach((node, index) => {
+        node.textContent = avgLabel(aspectValues[index]);
+      });
+    };
+
     const ratePanel = section.querySelector('#rate-panel');
     if (!user) {
       ratePanel.innerHTML = `
@@ -451,6 +502,21 @@ export function FeedbackView() {
     } else {
       const form = RatingForm({
         existing: mine,
+        onChange: (payload) => {
+          const draft = {
+            user_id: user.id,
+            overall: Number(payload.overall) || 0,
+            cleanliness: Number(payload.cleanliness) || 0,
+            safety: Number(payload.safety) || 0,
+            facilities: Number(payload.facilities) || 0,
+            value_for_money: Number(payload.value_for_money) || 0,
+          };
+          const others = reviews.filter((review) => review.user_id !== user.id);
+          const hasScore = Object.entries(draft).some(
+            ([key, value]) => key !== 'user_id' && Number(value) >= 1
+          );
+          paintSummary(statsFromReviews(hasScore ? [...others, draft] : others));
+        },
         onSubmit: async (payload) => {
           await ratingsService.upsertMine(user.id, payload);
           await load();

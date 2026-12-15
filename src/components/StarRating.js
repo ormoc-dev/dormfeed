@@ -37,7 +37,7 @@ export function starsHtml(value, { size = 'md', interactive = false, name = 'ove
   `;
 }
 
-export function bindStarInputs(root) {
+export function bindStarInputs(root, onChange) {
   root.querySelectorAll('[data-star-input]').forEach((group) => {
     const input = group.querySelector('input[type="hidden"]');
     const buttons = Array.from(group.querySelectorAll('.star-btn'));
@@ -46,6 +46,7 @@ export function bindStarInputs(root) {
       buttons.forEach((btn) => {
         const n = Number(btn.dataset.value);
         btn.classList.toggle('is-on', n <= value);
+        btn.setAttribute('aria-pressed', n <= value ? 'true' : 'false');
       });
     };
 
@@ -54,11 +55,13 @@ export function bindStarInputs(root) {
         const value = Number(btn.dataset.value);
         input.value = String(value);
         paint(value);
+        onChange?.();
       });
 
       btn.addEventListener('mouseenter', () => paint(Number(btn.dataset.value)));
     });
 
     group.addEventListener('mouseleave', () => paint(Number(input.value) || 0));
+    paint(Number(input.value) || 0);
   });
 }
