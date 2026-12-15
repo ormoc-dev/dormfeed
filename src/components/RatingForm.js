@@ -5,7 +5,6 @@ const ASPECTS = [
   { key: 'cleanliness', label: 'Cleanliness' },
   { key: 'safety', label: 'Safety' },
   { key: 'facilities', label: 'Facilities' },
-  { key: 'value_for_money', label: 'Value for money' },
 ];
 
 export function RatingForm({ existing = null, onSubmit, onChange }) {

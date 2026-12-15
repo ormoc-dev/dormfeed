@@ -112,7 +112,6 @@ export const ratingsService = {
       cleanliness: payload.cleanliness ? Number(payload.cleanliness) : null,
       safety: payload.safety ? Number(payload.safety) : null,
       facilities: payload.facilities ? Number(payload.facilities) : null,
-      value_for_money: payload.value_for_money ? Number(payload.value_for_money) : null,
       comment: (payload.comment || '').trim() || null,
       is_visible: true,
     };
@@ -141,6 +140,81 @@ export const ratingsService = {
     const client = ensureClient();
     const { error } = await client.from('ratings').delete().eq('id', id);
     if (error) throw error;
+  },
+
+  async listReactions() {
+    const client = ensureClient();
+    const { data, error } = await client
+      .from('review_reactions')
+      .select('rating_id, user_id, reaction');
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  async setReaction(ratingId, userId, reaction) {
+    const client = ensureClient();
+    const { data: existing, error: readError } = await client
+      .from('review_reactions')
+      .select('reaction')
+      .eq('rating_id', ratingId)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (readError) throw readError;
+
+    if (existing?.reaction === reaction) {
+      const { error } = await client
+        .from('review_reactions')
+        .delete()
+        .eq('rating_id', ratingId)
+        .eq('user_id', userId);
+      if (error) throw error;
+      return null;
+    }
+
+    const { error } = await client.from('review_reactions').upsert(
+      { rating_id: ratingId, user_id: userId, reaction },
+      { onConflict: 'rating_id,user_id' }
+    );
+    if (error) throw error;
+    return reaction;
+  },
+
+  async listComments() {
+    const client = ensureClient();
+    const { data, error } = await client
+      .from('review_comments')
+      .select(
+        `
+        id,
+        rating_id,
+        user_id,
+        body,
+        created_at,
+        profiles (
+          full_name,
+          avatar_url,
+          email
+        )
+      `
+      )
+      .order('created_at', { ascending: true });
+
+    if (error) throw error;
+    return data || [];
+  },
+
+  async addComment(ratingId, userId, body) {
+    const client = ensureClient();
+    const { data, error } = await client
+      .from('review_comments')
+      .insert({ rating_id: ratingId, user_id: userId, body })
+      .select('id, rating_id, user_id, body, created_at')
+      .single();
+
+    if (error) throw error;
+    return data;
   },
 
   async listProfilesForAdmin() {

@@ -30,7 +30,6 @@ function statsFromReviews(list) {
     avg_cleanliness: avgOf('cleanliness'),
     avg_safety: avgOf('safety'),
     avg_facilities: avgOf('facilities'),
-    avg_value: avgOf('value_for_money'),
     five_star: count(5),
     four_star: count(4),
     three_star: count(3),
@@ -191,17 +190,43 @@ function openLightbox(photos, startIndex) {
   return close;
 }
 
-function reviewCard(rating) {
-  const profile = rating.profiles;
-  const name = displayName(profile);
-  const avatar = profile?.avatar_url
+function reactionError(err, fallback) {
+  const message = err?.message || '';
+  if (/review_reactions|review_comments|schema cache|does not exist|permission denied/i.test(message)) {
+    return 'Run the new like and comment section in supabase/schema.sql, then refresh.';
+  }
+  return message || fallback;
+}
+
+function personAvatar(profile, name) {
+  return profile?.avatar_url
     ? `<img class="avatar" src="${escapeHtml(profile.avatar_url)}" alt="" />`
     : `<span class="avatar avatar--fallback">${escapeHtml(initials(name))}</span>`;
+}
+
+function commentItem(comment) {
+  const name = displayName(comment.profiles);
+  return `
+    <li class="review-comment">
+      ${personAvatar(comment.profiles, name)}
+      <div>
+        <strong>${escapeHtml(name)}</strong>
+        <span class="muted">${escapeHtml(formatDate(comment.created_at))}</span>
+        <p>${escapeHtml(comment.body)}</p>
+      </div>
+    </li>
+  `;
+}
+
+function reviewCard(rating, extras) {
+  const profile = rating.profiles;
+  const name = displayName(profile);
+  const { likes = 0, dislikes = 0, mine = null, comments = [] } = extras || {};
 
   return `
-    <article class="review-card">
+    <article class="review-card" data-rating-id="${escapeHtml(rating.id)}">
       <header class="review-card__head">
-        ${avatar}
+        ${personAvatar(profile, name)}
         <div>
           <strong>${escapeHtml(name)}</strong>
           <div class="muted">${escapeHtml(formatDate(rating.created_at))}</div>
@@ -217,7 +242,25 @@ function reviewCard(rating) {
         <span>Clean ${rating.cleanliness || '—'}★</span>
         <span>Safety ${rating.safety || '—'}★</span>
         <span>Facilities ${rating.facilities || '—'}★</span>
-        <span>Value ${rating.value_for_money || '—'}★</span>
+      </div>
+      <div class="review-react">
+        <button type="button" class="react-btn ${mine === 'like' ? 'is-on' : ''}" data-reaction="like" aria-pressed="${mine === 'like'}">
+          Like <span class="react-count">${likes}</span>
+        </button>
+        <button type="button" class="react-btn react-btn--down ${mine === 'dislike' ? 'is-on' : ''}" data-reaction="dislike" aria-pressed="${mine === 'dislike'}">
+          Dislike <span class="react-count">${dislikes}</span>
+        </button>
+        <button type="button" class="react-btn" data-reply>Reply</button>
+      </div>
+      <div class="review-comments">
+        <ul class="review-comment-list">
+          ${comments.map(commentItem).join('')}
+        </ul>
+        <form class="review-comment-form" hidden>
+          <textarea name="body" rows="2" maxlength="500" placeholder="Write a reply"></textarea>
+          <button type="submit" class="btn btn--primary btn--small">Reply</button>
+        </form>
+        <p class="review-card__status" hidden></p>
       </div>
     </article>
   `;
@@ -247,14 +290,16 @@ export function FeedbackView() {
     section.innerHTML = `<div class="loading">Loading feedback…</div>`;
 
     try {
-      const [stats, reviews, mine] = await Promise.all([
+      const [stats, reviews, mine, reactions, comments] = await Promise.all([
         ratingsService.getStats(),
         ratingsService.listPublic(),
         auth.isLoggedIn() ? ratingsService.getMine(auth.getUser().id) : Promise.resolve(null),
+        ratingsService.listReactions().catch(() => []),
+        ratingsService.listComments().catch(() => []),
       ]);
 
       if (destroyed) return;
-      render(stats, reviews, mine);
+      render(stats, reviews, mine, null, reactions, comments);
     } catch (err) {
       if (destroyed) return;
       render(
@@ -264,7 +309,6 @@ export function FeedbackView() {
           avg_cleanliness: 0,
           avg_safety: 0,
           avg_facilities: 0,
-          avg_value: 0,
           five_star: 0,
           four_star: 0,
           three_star: 0,
@@ -273,13 +317,29 @@ export function FeedbackView() {
         },
         [],
         null,
-        err.message
+        err.message,
+        [],
+        []
       );
     }
   }
 
-  function render(stats, reviews, mine, loadError) {
+  function render(stats, reviews, mine, loadError, reactions = [], comments = []) {
     const user = auth.getUser();
+    const reactionRows = Array.isArray(reactions) ? reactions : [];
+    const commentRows = Array.isArray(comments) ? comments : [];
+
+    const reactionFor = (ratingId) => {
+      const rows = reactionRows.filter((row) => row.rating_id === ratingId);
+      return {
+        likes: rows.filter((row) => row.reaction === 'like').length,
+        dislikes: rows.filter((row) => row.reaction === 'dislike').length,
+        mine: rows.find((row) => row.user_id === user?.id)?.reaction || null,
+      };
+    };
+
+    const commentsFor = (ratingId) =>
+      commentRows.filter((row) => row.rating_id === ratingId);
 
     section.innerHTML = `
       <div class="hero">
@@ -325,7 +385,6 @@ export function FeedbackView() {
           <div><span>Cleanliness</span><strong>${avgLabel(stats.avg_cleanliness)}</strong></div>
           <div><span>Safety</span><strong>${avgLabel(stats.avg_safety)}</strong></div>
           <div><span>Facilities</span><strong>${avgLabel(stats.avg_facilities)}</strong></div>
-          <div><span>Value</span><strong>${avgLabel(stats.avg_value)}</strong></div>
         </div>
       </div>
 
@@ -336,7 +395,9 @@ export function FeedbackView() {
         <div class="reviews-list">
           ${
             reviews.length
-              ? reviews.map(reviewCard).join('')
+              ? reviews
+                  .map((rating) => reviewCard(rating, { ...reactionFor(rating.id), comments: commentsFor(rating.id) }))
+                  .join('')
               : `<p class="muted">No reviews yet. Be the first to rate.</p>`
           }
         </div>
@@ -474,7 +535,6 @@ export function FeedbackView() {
         nextStats.avg_cleanliness,
         nextStats.avg_safety,
         nextStats.avg_facilities,
-        nextStats.avg_value,
       ];
       panel.querySelectorAll('.summary-aspects strong').forEach((node, index) => {
         node.textContent = avgLabel(aspectValues[index]);
@@ -509,7 +569,6 @@ export function FeedbackView() {
             cleanliness: Number(payload.cleanliness) || 0,
             safety: Number(payload.safety) || 0,
             facilities: Number(payload.facilities) || 0,
-            value_for_money: Number(payload.value_for_money) || 0,
           };
           const others = reviews.filter((review) => review.user_id !== user.id);
           const hasScore = Object.entries(draft).some(
@@ -525,6 +584,98 @@ export function FeedbackView() {
       });
       ratePanel.appendChild(form);
     }
+
+    const setCardStatus = (card, message) => {
+      const status = card.querySelector('.review-card__status');
+      if (!status) return;
+      status.hidden = !message;
+      status.textContent = message || '';
+    };
+
+    const paintReaction = (card, ratingId) => {
+      const tally = reactionFor(ratingId);
+      card.querySelectorAll('[data-reaction]').forEach((btn) => {
+        const kind = btn.dataset.reaction;
+        const on = tally.mine === kind;
+        btn.classList.toggle('is-on', on);
+        btn.setAttribute('aria-pressed', String(on));
+        const count = btn.querySelector('.react-count');
+        if (count) count.textContent = String(kind === 'like' ? tally.likes : tally.dislikes);
+      });
+    };
+
+    section.querySelectorAll('.review-card').forEach((card) => {
+      const ratingId = card.dataset.ratingId;
+
+      card.querySelectorAll('[data-reaction]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const signedIn = auth.getUser();
+          if (!signedIn) {
+            setCardStatus(card, 'Sign in with Google to like or dislike this review.');
+            return;
+          }
+
+          btn.disabled = true;
+          setCardStatus(card, '');
+          try {
+            const next = await ratingsService.setReaction(ratingId, signedIn.id, btn.dataset.reaction);
+            const existing = reactionRows.findIndex(
+              (row) => row.rating_id === ratingId && row.user_id === signedIn.id
+            );
+            if (existing >= 0) reactionRows.splice(existing, 1);
+            if (next) reactionRows.push({ rating_id: ratingId, user_id: signedIn.id, reaction: next });
+            paintReaction(card, ratingId);
+          } catch (err) {
+            setCardStatus(card, reactionError(err, 'Could not save that reaction.'));
+          } finally {
+            btn.disabled = false;
+          }
+        });
+      });
+
+      const replyBtn = card.querySelector('[data-reply]');
+      const replyForm = card.querySelector('.review-comment-form');
+      replyBtn?.addEventListener('click', () => {
+        const open = replyForm.hasAttribute('hidden');
+        replyForm.toggleAttribute('hidden', !open);
+        replyBtn.classList.toggle('is-on', open);
+        if (open) replyForm.querySelector('textarea')?.focus();
+      });
+
+      replyForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const signedIn = auth.getUser();
+        const form = event.currentTarget;
+        const input = form.querySelector('textarea');
+        const body = input.value.trim();
+
+        if (!signedIn) {
+          setCardStatus(card, 'Sign in with Google to comment.');
+          return;
+        }
+        if (!body) {
+          setCardStatus(card, 'Write a comment first.');
+          return;
+        }
+
+        const submit = form.querySelector('button[type="submit"]');
+        submit.disabled = true;
+        setCardStatus(card, '');
+        try {
+          const saved = await ratingsService.addComment(ratingId, signedIn.id, body);
+          const comment = { ...saved, profiles: auth.getProfile() };
+          commentRows.push(comment);
+          card.querySelector('.review-comment-list').insertAdjacentHTML('beforeend', commentItem(comment));
+          input.value = '';
+          replyForm.hidden = true;
+          replyBtn.classList.remove('is-on');
+        } catch (err) {
+          setCardStatus(card, reactionError(err, 'Could not post that comment.'));
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    });
   }
 
   unsubAuth = auth.subscribe(({ ready }) => {

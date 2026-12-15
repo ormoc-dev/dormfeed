@@ -337,6 +337,101 @@ textarea:focus {
   color: var(--muted);
 }
 
+.review-react {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+}
+
+.react-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 0.35rem 0.75rem;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.react-btn.is-on {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  color: var(--blue-dark);
+}
+
+.react-btn--down.is-on {
+  background: #fff1f0;
+  border-color: #f0c2bd;
+  color: var(--danger);
+}
+
+.react-count {
+  min-width: 1ch;
+}
+
+.review-comments {
+  margin-top: 0.85rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.review-comment-list {
+  list-style: none;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.review-comment-list:empty {
+  display: none;
+}
+
+.review-comment {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem;
+  align-items: start;
+}
+
+.review-comment .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 0.7rem;
+}
+
+.review-comment strong {
+  margin-right: 0.4rem;
+}
+
+.review-comment p {
+  margin-top: 0.15rem;
+}
+
+.review-comment-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.review-comment-form[hidden] {
+  display: none;
+}
+
+.review-comment-form textarea {
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+}
+
+.review-card__status {
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .avatar {
   width: 40px;
   height: 40px;
@@ -1048,5 +1143,13 @@ body.lightbox-open {
 
   .review-card__head .stars {
     grid-column: 2;
+  }
+
+  .review-comment-form {
+    grid-template-columns: 1fr;
+  }
+
+  .review-comment-form .btn {
+    justify-self: start;
   }
 }
