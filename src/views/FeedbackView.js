@@ -375,11 +375,6 @@ export function FeedbackView() {
             </li>
           </ul>
           ${placeActionsHtml()}
-          ${
-            user
-              ? `<div class="hero__actions"><a class="btn btn--primary" href="#rate-panel">Rate this dormitory</a></div>`
-              : ''
-          }
         </div>
       </div>
 
