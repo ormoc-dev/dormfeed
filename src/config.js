@@ -26,7 +26,7 @@ export const SITE = {
   phone: '0924 402 4500',
   phoneTel: '+639244024500',
   description:
-    'Share your stay at Ormoc Athlete’s Dormitory. Sign in with Google to leave an honest rating.',
+    'We value your feedback. Your feedback helps us improve, grow, and serve you better every time. It only takes a minute!',
   placeUrl:
     'https://www.google.com/searchviewer/10?output=search&svid=CCYSGioYOhYweDA6MHhmMmU4MjgxNjA5YjExMGZkGAo&hl=en&gl=PH',
   photos: [

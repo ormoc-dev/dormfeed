@@ -89,6 +89,17 @@ function mapsDirectionsUrl() {
 function placeActionsHtml() {
   const saved = isPlaceSaved();
   return `
+    <div class="hero__toolbar">
+    <ul class="place-facts">
+      <li>
+        <span>Address</span>
+        ${escapeHtml(SITE.address)}
+      </li>
+      <li>
+        <span>Phone</span>
+        <a href="tel:${escapeHtml(SITE.phone.replace(/\s/g, ''))}">${escapeHtml(SITE.phone)}</a>
+      </li>
+    </ul>
     <div class="place-actions" aria-label="Place actions">
       <a class="place-action" href="${escapeHtml(mapsDirectionsUrl())}" target="_blank" rel="noopener" title="${SITE.latitude}, ${SITE.longitude}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 4.5 20.3l.7.7L12 17.8l6.8 3.2.7-.7z"/></svg>
@@ -108,6 +119,7 @@ function placeActionsHtml() {
       </a>
     </div>
     <p class="place-action-status" id="place-action-status" aria-live="polite"></p>
+    </div>
   `;
 }
 
@@ -406,18 +418,8 @@ export function FeedbackView() {
           <p class="eyebrow">${escapeHtml(SITE.location)}</p>
           <h1>${escapeHtml(SITE.name)}</h1>
           <p class="hero__lead">${escapeHtml(SITE.description)}</p>
-          <ul class="place-facts">
-            <li>
-              <span>Address</span>
-              ${escapeHtml(SITE.address)}
-            </li>
-            <li>
-              <span>Phone</span>
-              <a href="tel:${escapeHtml(SITE.phone.replace(/\s/g, ''))}">${escapeHtml(SITE.phone)}</a>
-            </li>
-          </ul>
-          ${placeActionsHtml()}
         </div>
+        ${placeActionsHtml()}
       </div>
 
       ${galleryHtml()}

@@ -2,6 +2,7 @@
 @import './base.css';
 
 .app-shell {
+  --navbar-height: 69px;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -821,6 +822,7 @@ textarea:focus {
   display: grid;
   gap: 0.45rem;
   margin-top: 1rem;
+  margin-bottom: 0.15rem;
   color: var(--ink);
   font-size: 0.95rem;
 }
@@ -1054,21 +1056,57 @@ body.lightbox-open {
 
 @media (min-width: 901px) {
   .hero {
-    min-height: 360px;
-    padding: 1.75rem max(1.25rem, calc((100vw - min(1680px, 100vw)) / 2));
-    background-position: center 22%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    aspect-ratio: auto;
+    height: auto;
+    min-height: 0;
+    padding: 2.4rem max(1.5rem, calc((100vw - min(1680px, 100vw)) / 2)) 2rem;
+    background:
+      linear-gradient(180deg, rgba(7, 22, 48, 0.78) 0%, rgba(7, 22, 48, 0.22) 32%, rgba(7, 22, 48, 0.08) 55%, rgba(7, 22, 48, 0.72) 100%),
+      url('../../public/images/herobg.jpg') center center / cover no-repeat;
+  }
+
+  .hero__copy {
+    width: min(68rem, 92%);
   }
 
   .hero h1 {
-    max-width: 20ch;
-    font-size: 2.75rem;
+    max-width: none;
+    font-size: clamp(3rem, 4.6vw, 4.6rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .hero__lead {
+    max-width: 40rem;
+    margin-top: 0.7rem;
+    font-size: 1.15rem;
+    line-height: 1.45;
+  }
+
+  .hero .place-facts {
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 0;
+    margin-bottom: 0.85rem;
+  }
+
+  .hero__toolbar {
+    margin-top: 1.25rem;
+  }
+
+  .hero .place-action-status {
+    color: rgba(255, 255, 255, 0.88);
   }
 
   .place-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 2.5rem;
-    margin-top: 1.1rem;
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 0;
+    margin-bottom: 0.85rem;
   }
 
   .place-actions {
@@ -1076,7 +1114,7 @@ body.lightbox-open {
     flex-wrap: wrap;
     justify-content: flex-start;
     gap: 0.6rem;
-    margin-top: 1rem;
+    margin-top: 0;
   }
 
   .place-action {
