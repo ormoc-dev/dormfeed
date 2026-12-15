@@ -253,7 +253,7 @@ function reviewMenuHtml() {
   `;
 }
 
-function sentencePreview(text, limit = 5) {
+function sentencePreview(text, limit = 3) {
   const breaks = /(?<=[.!?])\s+(?=[A-Z])/g;
   let count = 0;
   let match;
