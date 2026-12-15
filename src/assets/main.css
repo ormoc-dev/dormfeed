@@ -455,8 +455,25 @@ textarea:focus {
   margin-bottom: 0.75rem;
 }
 
-.review-card__body {
+.review-card__body,
+.review-card__preview,
+.review-card__full {
   white-space: pre-wrap;
+}
+
+.review-card__preview[hidden],
+.review-card__full[hidden] {
+  display: none;
+}
+
+.review-more {
+  margin-top: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .review-card__aspects {

@@ -253,6 +253,32 @@ function reviewMenuHtml() {
   `;
 }
 
+function sentencePreview(text, limit = 5) {
+  const breaks = /(?<=[.!?])\s+(?=[A-Z])/g;
+  let count = 0;
+  let match;
+  while ((match = breaks.exec(text)) !== null) {
+    count += 1;
+    if (count === limit) return text.slice(0, match.index).trim();
+  }
+  return null;
+}
+
+function reviewBodyHtml(comment) {
+  const preview = sentencePreview(comment);
+  if (!preview) {
+    return `<p class="review-card__body">${escapeHtml(comment)}</p>`;
+  }
+
+  return `
+    <div class="review-card__body">
+      <p class="review-card__preview">${escapeHtml(preview)}</p>
+      <p class="review-card__full" hidden>${escapeHtml(comment)}</p>
+      <button type="button" class="review-more" data-more aria-expanded="false">See more</button>
+    </div>
+  `;
+}
+
 function reviewCard(rating, extras) {
   const profile = rating.profiles;
   const name = displayName(profile);
@@ -269,11 +295,7 @@ function reviewCard(rating, extras) {
         </div>
         ${starsHtml(rating.overall)}
       </header>
-      ${
-        rating.comment
-          ? `<p class="review-card__body">${escapeHtml(rating.comment)}</p>`
-          : `<p class="review-card__body muted">No written comment.</p>`
-      }
+      ${rating.comment ? reviewBodyHtml(rating.comment) : `<p class="review-card__body muted">No written comment.</p>`}
       <div class="review-card__aspects">
         <span>Clean ${rating.cleanliness || '—'}★</span>
         <span>Safety ${rating.safety || '—'}★</span>
@@ -674,6 +696,17 @@ export function FeedbackView() {
         card.querySelector('.review-card__body')?.removeAttribute('hidden');
         card.querySelector('.review-card__aspects')?.removeAttribute('hidden');
       };
+
+      const moreBtn = card.querySelector('[data-more]');
+      moreBtn?.addEventListener('click', () => {
+        const preview = card.querySelector('.review-card__preview');
+        const full = card.querySelector('.review-card__full');
+        const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
+        preview.hidden = !expanded;
+        full.hidden = expanded;
+        moreBtn.setAttribute('aria-expanded', String(!expanded));
+        moreBtn.textContent = expanded ? 'See more' : 'See less';
+      });
 
       menuBtn?.addEventListener('click', () => {
         const willOpen = menuPanel.hidden;
