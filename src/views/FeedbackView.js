@@ -1,6 +1,7 @@
 import { SITE } from '../config.js';
 import { auth } from '../services/auth.js';
 import { ratingsService } from '../services/ratings.js';
+import { draftStore, mergeDraft } from '../services/draftStore.js';
 import { supabaseConfigured } from '../services/supabase.js';
 import { RatingForm } from '../components/RatingForm.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
@@ -346,6 +347,14 @@ export function FeedbackView() {
   let closeLightbox = null;
   let galleryTimer = null;
   let galleryIndex = 0;
+  let shownUserId = Symbol('unset');
+  let loadGen = 0;
+  let flushDraft = () => {};
+
+  const onPageHide = () => {
+    if (document.visibilityState === 'hidden') flushDraft();
+  };
+  document.addEventListener('visibilitychange', onPageHide);
 
   async function load() {
     if (!supabaseConfigured) {
@@ -358,21 +367,27 @@ export function FeedbackView() {
       return;
     }
 
-    section.innerHTML = `<div class="loading">Loading feedback…</div>`;
+    const gen = ++loadGen;
+    const keepScreen = Boolean(section.querySelector('.hero'));
+    if (!keepScreen) {
+      section.innerHTML = `<div class="loading">Loading feedback…</div>`;
+    }
 
     try {
-      const [stats, reviews, mine, reactions, comments] = await Promise.all([
+      const userId = auth.isLoggedIn() ? auth.getUser().id : null;
+      const [stats, reviews, mine, reactions, comments, draft] = await Promise.all([
         ratingsService.getStats(),
         ratingsService.listPublic(),
-        auth.isLoggedIn() ? ratingsService.getMine(auth.getUser().id) : Promise.resolve(null),
+        userId ? ratingsService.getMine(userId) : Promise.resolve(null),
         ratingsService.listReactions().catch(() => []),
         ratingsService.listComments().catch(() => []),
+        userId ? draftStore.get(userId) : Promise.resolve(null),
       ]);
 
-      if (destroyed) return;
-      render(stats, reviews, mine, null, reactions, comments);
+      if (destroyed || gen !== loadGen) return;
+      render(stats, reviews, mine, null, reactions, comments, draft);
     } catch (err) {
-      if (destroyed) return;
+      if (destroyed || gen !== loadGen) return;
       render(
         {
           total_reviews: 0,
@@ -390,13 +405,16 @@ export function FeedbackView() {
         null,
         err.message,
         [],
-        []
+        [],
+        null
       );
     }
   }
 
-  function render(stats, reviews, mine, loadError, reactions = [], comments = []) {
+  function render(stats, reviews, mine, loadError, reactions = [], comments = [], draft = null) {
     const user = auth.getUser();
+    let reviewRows = Array.isArray(reviews) ? reviews.slice() : [];
+    let myRating = mine;
     const reactionRows = Array.isArray(reactions) ? reactions : [];
     const commentRows = Array.isArray(comments) ? comments : [];
 
@@ -607,18 +625,29 @@ export function FeedbackView() {
 
     const previewDraft = (payload) => {
       if (!user) return;
-      const draft = {
+      const pending = {
         user_id: user.id,
         overall: Number(payload.overall) || 0,
         cleanliness: Number(payload.cleanliness) || 0,
         safety: Number(payload.safety) || 0,
         facilities: Number(payload.facilities) || 0,
       };
-      const others = reviews.filter((review) => review.user_id !== user.id);
-      const hasScore = Object.entries(draft).some(
+      const others = reviewRows.filter((review) => review.user_id !== user.id);
+      const hasScore = Object.entries(pending).some(
         ([key, value]) => key !== 'user_id' && Number(value) >= 1
       );
-      paintSummary(statsFromReviews(hasScore ? [...others, draft] : others));
+      paintSummary(statsFromReviews(hasScore ? [...others, pending] : others));
+    };
+
+    const rememberDraft = (payload) => {
+      previewDraft(payload);
+      if (user) draftStore.save(user.id, payload);
+    };
+
+    flushDraft = () => {
+      const form = section.querySelector('.rating-form');
+      if (!form || !user) return;
+      draftStore.save(user.id, Object.fromEntries(new FormData(form).entries()));
     };
 
     const ratePanel = section.querySelector('#rate-panel');
@@ -639,18 +668,6 @@ export function FeedbackView() {
           alert(err.message || 'Google sign-in failed.');
         }
       });
-    } else if (ratePanel) {
-      const form = RatingForm({
-        existing: mine,
-        onChange: previewDraft,
-        onSubmit: async (payload) => {
-          await ratingsService.upsertMine(user.id, payload);
-          showToast('Your rating was submitted.');
-          await load();
-          window.location.hash = '#/';
-        },
-      });
-      ratePanel.appendChild(form);
     }
 
     const closeMenus = (except) => {
@@ -661,10 +678,16 @@ export function FeedbackView() {
       });
     };
 
-    section.addEventListener('click', (event) => {
-      if (event.target.closest('.review-menu')) return;
-      closeMenus();
-    });
+    if (section.dataset.menusBound !== '1') {
+      section.dataset.menusBound = '1';
+      section.addEventListener('click', (event) => {
+        if (event.target.closest('.review-menu')) return;
+        section.querySelectorAll('.review-menu__panel').forEach((panel) => {
+          panel.hidden = true;
+          panel.parentElement?.querySelector('.review-menu__btn')?.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
 
     const setCardStatus = (card, message) => {
       const status = card.querySelector('.review-card__status');
@@ -685,7 +708,135 @@ export function FeedbackView() {
       });
     };
 
-    section.querySelectorAll('.review-card').forEach((card) => {
+    const bindMore = (card) => {
+      const moreBtn = card.querySelector('[data-more]');
+      if (!moreBtn || moreBtn.dataset.bound === '1') return;
+      moreBtn.dataset.bound = '1';
+      moreBtn.addEventListener('click', () => {
+        const preview = card.querySelector('.review-card__preview');
+        const full = card.querySelector('.review-card__full');
+        const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
+        preview.hidden = !expanded;
+        full.hidden = expanded;
+        moreBtn.setAttribute('aria-expanded', String(!expanded));
+        moreBtn.textContent = expanded ? 'See more' : 'See less';
+      });
+    };
+
+    const patchCardContent = (card, rating) => {
+      const headStars = card.querySelector('.review-card__head .stars');
+      if (headStars) headStars.outerHTML = starsHtml(rating.overall);
+      const body = card.querySelector('.review-card__body');
+      const aspects = card.querySelector('.review-card__aspects');
+      const nextBody = rating.comment
+        ? reviewBodyHtml(rating.comment)
+        : `<p class="review-card__body muted">No written comment.</p>`;
+      if (body) body.outerHTML = nextBody;
+      else if (aspects) aspects.insertAdjacentHTML('beforebegin', nextBody);
+      if (aspects) {
+        aspects.innerHTML = `
+          <span>Clean ${rating.cleanliness || '—'}★</span>
+          <span>Safety ${rating.safety || '—'}★</span>
+          <span>Facilities ${rating.facilities || '—'}★</span>
+        `;
+        aspects.hidden = false;
+      }
+      card.querySelector('.review-card__body')?.removeAttribute('hidden');
+      bindMore(card);
+    };
+
+    const mountComposer = (existing) => {
+      let panel = section.querySelector('#rate-panel');
+      if (!panel) {
+        panel = document.createElement('div');
+        panel.id = 'rate-panel';
+        panel.className = 'panel rate-panel';
+        section.querySelector('.reviews-block')?.before(panel);
+      }
+      panel.replaceChildren();
+      if (!user) return;
+      panel.appendChild(
+        RatingForm({
+          existing,
+          onChange: rememberDraft,
+          onSubmit: async (payload) => {
+            const saved = await ratingsService.upsertMine(user.id, payload);
+            await draftStore.clear(user.id);
+            applySaved(saved);
+            showToast('Your rating was submitted.');
+          },
+        })
+      );
+    };
+
+    const applySaved = (row) => {
+      const next = {
+        ...row,
+        profiles: auth.getProfile() || row.profiles || null,
+      };
+      const index = reviewRows.findIndex(
+        (item) => item.id === next.id || item.user_id === user.id
+      );
+      if (index >= 0) {
+        reviewRows[index] = {
+          ...reviewRows[index],
+          ...next,
+          profiles: reviewRows[index].profiles || next.profiles,
+        };
+      } else {
+        reviewRows.unshift(next);
+      }
+      myRating = reviewRows.find((item) => item.user_id === user.id) || next;
+      paintSummary(statsFromReviews(reviewRows));
+
+      const list = section.querySelector('.reviews-list');
+      list?.querySelector(':scope > p.muted')?.remove();
+      const existingCard = section.querySelector(
+        `.review-card[data-rating-id="${CSS.escape(String(myRating.id))}"]`
+      );
+
+      if (existingCard) {
+        patchCardContent(existingCard, myRating);
+        const editor = existingCard.querySelector('.review-editor');
+        if (editor) {
+          editor.hidden = true;
+          editor.replaceChildren();
+        }
+        existingCard.querySelector('.review-card__body')?.removeAttribute('hidden');
+        existingCard.querySelector('.review-card__aspects')?.removeAttribute('hidden');
+      } else if (list) {
+        const holder = document.createElement('div');
+        holder.innerHTML = reviewCard(myRating, {
+          ...reactionFor(myRating.id),
+          comments: commentsFor(myRating.id),
+          own: true,
+        }).trim();
+        const card = holder.firstElementChild;
+        list.prepend(card);
+        bindReviewCard(card);
+      }
+
+      section.querySelector('#rate-panel')?.remove();
+    };
+
+    const applyRemoved = (ratingId) => {
+      reviewRows = reviewRows.filter((row) => row.id !== ratingId);
+      myRating = null;
+      paintSummary(statsFromReviews(reviewRows));
+      section
+        .querySelector(`.review-card[data-rating-id="${CSS.escape(String(ratingId))}"]`)
+        ?.remove();
+      const list = section.querySelector('.reviews-list');
+      if (list && !list.querySelector('.review-card')) {
+        list.innerHTML = `<p class="muted">No reviews yet. Be the first to rate.</p>`;
+      }
+      mountComposer(null);
+    };
+
+    const bindReviewCard = (card) => {
+      if (card.dataset.bound === '1') return;
+      card.dataset.bound = '1';
+
       const ratingId = card.dataset.ratingId;
       const menuBtn = card.querySelector('.review-menu__btn');
       const menuPanel = card.querySelector('.review-menu__panel');
@@ -697,18 +848,10 @@ export function FeedbackView() {
         editor.replaceChildren();
         card.querySelector('.review-card__body')?.removeAttribute('hidden');
         card.querySelector('.review-card__aspects')?.removeAttribute('hidden');
+        paintSummary(statsFromReviews(reviewRows));
       };
 
-      const moreBtn = card.querySelector('[data-more]');
-      moreBtn?.addEventListener('click', () => {
-        const preview = card.querySelector('.review-card__preview');
-        const full = card.querySelector('.review-card__full');
-        const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
-        preview.hidden = !expanded;
-        full.hidden = expanded;
-        moreBtn.setAttribute('aria-expanded', String(!expanded));
-        moreBtn.textContent = expanded ? 'See more' : 'See less';
-      });
+      bindMore(card);
 
       menuBtn?.addEventListener('click', () => {
         const willOpen = menuPanel.hidden;
@@ -717,27 +860,30 @@ export function FeedbackView() {
         menuBtn.setAttribute('aria-expanded', String(willOpen));
       });
 
-      card.querySelector('[data-edit]')?.addEventListener('click', () => {
+      card.querySelector('[data-edit]')?.addEventListener('click', async () => {
         closeMenus();
+        if (!editor) return;
         if (!editor.hidden) {
           closeEditor();
           return;
         }
 
-        const rating = reviews.find((row) => row.id === ratingId) || mine;
+        const rating = reviewRows.find((row) => row.id === ratingId) || myRating;
+        const stored = user ? await draftStore.get(user.id) : null;
         card.querySelector('.review-card__body')?.setAttribute('hidden', '');
         card.querySelector('.review-card__aspects')?.setAttribute('hidden', '');
         editor.hidden = false;
         editor.replaceChildren(
           RatingForm({
-            existing: rating,
+            existing: mergeDraft(rating, stored),
             compact: true,
             onCancel: closeEditor,
-            onChange: previewDraft,
+            onChange: rememberDraft,
             onSubmit: async (payload) => {
-              await ratingsService.upsertMine(user.id, payload);
+              const saved = await ratingsService.upsertMine(user.id, payload);
+              await draftStore.clear(user.id);
+              applySaved(saved);
               showToast('Your rating was updated.');
-              await load();
             },
           })
         );
@@ -746,10 +892,13 @@ export function FeedbackView() {
       card.querySelector('[data-delete]')?.addEventListener('click', async () => {
         closeMenus();
         if (!window.confirm('Delete your review?')) return;
+        const deleteBtn = card.querySelector('[data-delete]');
+        if (deleteBtn) deleteBtn.disabled = true;
         try {
           await ratingsService.remove(ratingId);
+          await draftStore.clear(user.id);
+          applyRemoved(ratingId);
           showToast('Your review was deleted.');
-          await load();
         } catch (err) {
           const message = err?.message || '';
           setCardStatus(
@@ -758,6 +907,8 @@ export function FeedbackView() {
               ? 'Run supabase/ratings.sql in the Supabase SQL Editor so you can delete your own review, then refresh.'
               : message || 'Could not delete your review.'
           );
+        } finally {
+          if (deleteBtn?.isConnected) deleteBtn.disabled = false;
         }
       });
 
@@ -829,17 +980,31 @@ export function FeedbackView() {
           submit.disabled = false;
         }
       });
-    });
+    };
+
+    section.querySelectorAll('.review-card').forEach(bindReviewCard);
+
+    if (ratePanel && user) {
+      const seeded = mergeDraft(myRating, draft);
+      mountComposer(seeded);
+      if (draft) previewDraft(seeded);
+    }
   }
 
-  unsubAuth = auth.subscribe(({ ready }) => {
-    if (ready) load();
+  unsubAuth = auth.subscribe(({ ready, user }) => {
+    if (!ready || destroyed) return;
+    const nextId = user?.id ?? null;
+    if (shownUserId === nextId && section.querySelector('.hero')) return;
+    shownUserId = nextId;
+    load();
   });
 
   return {
     element: section,
     cleanup() {
       destroyed = true;
+      flushDraft();
+      document.removeEventListener('visibilitychange', onPageHide);
       window.clearInterval(galleryTimer);
       if (typeof closeLightbox === 'function') closeLightbox();
       if (typeof unsubAuth === 'function') unsubAuth();

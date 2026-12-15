@@ -42,12 +42,11 @@ export function Navbar() {
             <span class="navbar__sub">${escapeHtml(SITE.location)}</span>
           </span>
         </a>
-        <nav aria-label="Main">
-          <ul class="navbar__links">
-            <li><a href="#/" data-route="/">Feedback</a></li>
-            ${adminLink}
-          </ul>
-        </nav>
+        ${
+          adminLink
+            ? `<nav aria-label="Main"><ul class="navbar__links">${adminLink}</ul></nav>`
+            : ''
+        }
         <div class="navbar__actions">${authBlock}</div>
       </div>
     `;

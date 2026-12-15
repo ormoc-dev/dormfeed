@@ -61,6 +61,9 @@ export function RatingForm({ existing = null, onSubmit, onChange, compact = fals
   const readValues = () => Object.fromEntries(new FormData(form).entries());
 
   bindStarInputs(form, () => onChange?.(readValues()));
+  form.querySelector('textarea[name="comment"]')?.addEventListener('input', () => {
+    onChange?.(readValues());
+  });
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
