@@ -1,0 +1,79 @@
+:root {
+  --bg: #f4f8fd;
+  --bg-deep: #e7f0fb;
+  --surface: #ffffff;
+  --ink: #102a4c;
+  --muted: #5b6f8a;
+  --line: #d5e3f4;
+  --blue: #1a73e8;
+  --blue-dark: #0b4db3;
+  --blue-soft: #e8f2ff;
+  --danger: #c62828;
+  --ok: #157a4b;
+  --warn-bg: #f3f8ff;
+  --shadow: 0 14px 40px rgba(11, 77, 179, 0.08);
+  --radius: 18px;
+  --font-display: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  --font-body: "Source Sans 3", "Segoe UI", sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: #f5f7fb;
+  min-height: 100vh;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+code,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+pre {
+  background: #0d2f5e;
+  color: #e8f2ff;
+  padding: 1rem;
+  border-radius: 12px;
+  overflow-x: auto;
+  margin-top: 0.75rem;
+}

@@ -1,0 +1,69 @@
+# Ormoc Dormitory Feedback
+
+Vanilla JavaScript feedback/rating site for the Ormoc dormitory, backed by **Supabase**.
+
+- Public page shows average score, star breakdown, and resident reviews
+- Users sign in with **Continue with Google** to submit/update one rating
+- Admin dashboard to hide/show or delete reviews
+
+> Browsers cannot silently use someone’s Gmail. Users click **Continue with Google** once; Supabase keeps them signed in afterward.
+
+Google place reference: [Place Viewer](https://www.google.com/searchviewer/10?output=search&svid=CCYSGioYOhYweDA6MHhmMmU4MjgxNjA5YjExMGZkGAo&hl=en&gl=PH)
+
+## Setup
+
+### 1. Create a Supabase project
+
+1. Open [supabase.com](https://supabase.com) and create a project.
+2. Copy **Project URL** and **anon public** key from **Project Settings → API**.
+3. Paste them into `src/config.js`.
+
+### 2. Run the database schema
+
+1. Open **SQL Editor** in Supabase.
+2. Paste and run everything in `supabase/schema.sql`.
+
+### 3. Enable Google sign-in
+
+1. Supabase → **Authentication → Providers → Google** → enable.
+2. Create OAuth credentials in [Google Cloud Console](https://console.cloud.google.com/apis/credentials):
+   - Authorized redirect URI: `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`
+3. Paste Client ID / Secret into the Supabase Google provider settings.
+4. Under **Authentication → URL Configuration**, add your site URL, e.g.:
+   - `http://localhost/oad_feedback/dormfeed/`
+   - your production URL
+
+### 4. Make yourself admin
+
+1. Open the site and click **Continue with Google** once.
+2. In Supabase SQL Editor:
+
+```sql
+update public.profiles
+set role = 'admin'
+where email = 'you@gmail.com';
+```
+
+3. Refresh → **Admin** appears in the nav.
+
+### 5. Open the site
+
+With XAMPP Apache running:
+
+`http://localhost/oad_feedback/dormfeed/`
+
+- Feedback page: `#/`
+- Admin dashboard: `#/admin`
+
+## Routes
+
+| Path | Purpose |
+|------|---------|
+| `#/` | Public ratings + submit form (after Google login) |
+| `#/admin` | Admin dashboard (role = `admin`) |
+
+## Notes
+
+- One review per Google account (upsert on save).
+- Ratings include overall + cleanliness, safety, facilities, value for money.
+- Admins can hide or permanently delete reviews.

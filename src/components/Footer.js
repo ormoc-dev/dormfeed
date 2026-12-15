@@ -1,0 +1,12 @@
+import { SITE } from '../config.js';
+import { escapeHtml } from '../utils/helpers.js';
+
+export function Footer() {
+  const footer = document.createElement('footer');
+  footer.className = 'footer';
+  footer.innerHTML = `
+    <p>© ${new Date().getFullYear()} ${escapeHtml(SITE.name)}</p>
+    <p class="footer__muted">Honest ratings from residents · Powered by Supabase</p>
+  `;
+  return footer;
+}
