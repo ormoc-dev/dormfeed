@@ -1,5 +1,32 @@
 import { supabase, supabaseConfigured } from './supabase.js';
 
+async function ensureProfile(client, userId) {
+  const { error: rpcError } = await client.rpc('ensure_profile');
+  if (!rpcError) return;
+
+  const { data } = await client.auth.getUser();
+  const user = data?.user;
+  if (!user || user.id !== userId) {
+    throw new Error('Sign in with Google before submitting a rating.');
+  }
+
+  const { error } = await client.from('profiles').upsert(
+    {
+      id: user.id,
+      email: user.email ?? null,
+      full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+      avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+    },
+    { onConflict: 'id' }
+  );
+
+  if (error) {
+    throw new Error(
+      'Your Google account has no profile row yet. In the Supabase SQL Editor, run supabase/profiles.sql, then submit the rating again.'
+    );
+  }
+}
+
 function ensureClient() {
   if (!supabaseConfigured || !supabase) {
     throw new Error(
@@ -106,6 +133,7 @@ export const ratingsService = {
 
   async upsertMine(userId, payload) {
     const client = ensureClient();
+    await ensureProfile(client, userId);
     const row = {
       user_id: userId,
       overall: Number(payload.overall),

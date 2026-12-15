@@ -193,7 +193,7 @@ function openLightbox(photos, startIndex) {
 function reactionError(err, fallback) {
   const message = err?.message || '';
   if (/review_reactions|review_comments|schema cache|does not exist|permission denied/i.test(message)) {
-    return 'Run the new like and comment section in supabase/schema.sql, then refresh.';
+    return 'Run supabase/review_reactions.sql and supabase/review_comments.sql in the Supabase SQL Editor, then refresh.';
   }
   return message || fallback;
 }
@@ -281,7 +281,7 @@ export function FeedbackView() {
       section.innerHTML = `
         <div class="panel warn-panel">
           <h1>Setup required</h1>
-          <p>Add your Supabase URL and anon key in <code>src/config.js</code>, then run <code>supabase/schema.sql</code> in the SQL Editor.</p>
+          <p>Add your Supabase URL and anon key in <code>src/config.js</code>, then run the SQL files in <code>supabase/</code> one table at a time.</p>
         </div>
       `;
       return;
@@ -368,7 +368,7 @@ export function FeedbackView() {
 
       ${
         loadError
-          ? `<div class="panel warn-panel"><h2>Could not load ratings</h2><p>${escapeHtml(loadError)}</p><p class="muted">Run <code>supabase/schema.sql</code> in the Supabase SQL Editor, then refresh.</p></div>`
+          ? `<div class="panel warn-panel"><h2>Could not load ratings</h2><p>${escapeHtml(loadError)}</p><p class="muted">Run <code>supabase/ratings.sql</code> in the Supabase SQL Editor, then refresh.</p></div>`
           : ''
       }
 
