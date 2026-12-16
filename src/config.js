@@ -41,6 +41,45 @@ export async function loadEnv() {
  */
 export const GOOGLE_CLIENT_ID = '';
 
+export async function loadSite() {
+  try {
+    const response = await fetch(`${API_BASE}/site`, { headers: { Accept: 'application/json' } });
+    if (!response.ok) return;
+    applySite(await response.json());
+  } catch {
+    // Keep the built-in hero and photos when the API is unavailable.
+  }
+}
+
+export function applySite(content) {
+  if (!content || typeof content !== 'object') return;
+  for (const key of [
+    'location',
+    'name',
+    'shortName',
+    'description',
+    'address',
+    'phone',
+    'phoneTel',
+    'galleryTitle',
+    'galleryDescription',
+  ]) {
+    if (typeof content[key] === 'string' && content[key].trim() !== '') {
+      SITE[key] = content[key];
+    }
+  }
+  if (Number.isFinite(Number(content.latitude))) SITE.latitude = Number(content.latitude);
+  if (Number.isFinite(Number(content.longitude))) SITE.longitude = Number(content.longitude);
+  if (Array.isArray(content.photos)) {
+    SITE.photos = content.photos
+      .filter((photo) => photo && typeof photo.src === 'string' && photo.src)
+      .map((photo) => ({
+        src: photo.src,
+        alt: typeof photo.alt === 'string' ? photo.alt : '',
+      }));
+  }
+}
+
 export const SITE = {
   name: "Ormoc Athlete's Dormitory",
   shortName: "Athlete's Dorm",
@@ -52,6 +91,8 @@ export const SITE = {
   phoneTel: '+639244024500',
   description:
     'We value your feedback. Your feedback helps us improve, grow, and serve you better every time. It only takes a minute!',
+  galleryTitle: 'Photos',
+  galleryDescription: 'Rooms, lobby, bathroom, and the court beside the dormitory.',
   placeUrl:
     'https://www.google.com/searchviewer/10?output=search&svid=CCYSGioYOhYweDA6MHhmMmU4MjgxNjA5YjExMGZkGAo&hl=en&gl=PH',
   photos: [

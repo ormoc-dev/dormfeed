@@ -1,6 +1,6 @@
-import { SITE } from '../config.js?v=29';
-import { auth } from '../services/auth.js?v=29';
-import { ratingsService } from '../services/ratings.js?v=29';
+import { SITE } from '../config.js?v=30';
+import { auth } from '../services/auth.js?v=30';
+import { ratingsService } from '../services/ratings.js?v=30';
 import { draftStore, mergeDraft } from '../services/draftStore.js';
 import { RatingForm } from '../components/RatingForm.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
@@ -130,8 +130,8 @@ function galleryHtml() {
   return `
     <section class="gallery" aria-label="Photos of ${escapeHtml(SITE.name)}">
       <header class="gallery__heading">
-        <h2 class="gallery__title">Photos</h2>
-        <p class="gallery__desc">Rooms, lobby, bathroom, and the court beside the dormitory.</p>
+        <h2 class="gallery__title">${escapeHtml(SITE.galleryTitle || 'Photos')}</h2>
+        <p class="gallery__desc">${escapeHtml(SITE.galleryDescription || '')}</p>
       </header>
       <div class="gallery__main">
         <button type="button" class="gallery__open" id="gallery-open" aria-label="View larger photo">
