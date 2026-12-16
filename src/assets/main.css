@@ -435,6 +435,24 @@ textarea:focus {
   margin-bottom: 0.25rem;
 }
 
+.history-photo {
+  display: block;
+  margin: 0.65rem 0 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.history-photo img {
+  width: min(100%, 460px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  display: block;
+  background: #e6eef8;
+}
+
 .history-item p {
   white-space: pre-wrap;
   color: var(--ink);

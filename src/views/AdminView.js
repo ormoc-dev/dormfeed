@@ -1,5 +1,5 @@
-import { auth } from '../services/auth.js?v=31';
-import { ratingsService } from '../services/ratings.js?v=31';
+import { auth } from '../services/auth.js?v=32';
+import { ratingsService } from '../services/ratings.js?v=32';
 import { starsHtml } from '../components/StarRating.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
 import {

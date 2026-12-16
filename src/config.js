@@ -98,6 +98,7 @@ export function applySite(content) {
         year: typeof entry.year === 'string' ? entry.year : '',
         title: entry.title,
         body: typeof entry.body === 'string' ? entry.body : '',
+        src: typeof entry.src === 'string' ? entry.src : '',
       }));
   }
 }

@@ -1,6 +1,6 @@
-import { SITE } from '../config.js?v=31';
-import { auth } from '../services/auth.js?v=31';
-import { ratingsService } from '../services/ratings.js?v=31';
+import { SITE } from '../config.js?v=32';
+import { auth } from '../services/auth.js?v=32';
+import { ratingsService } from '../services/ratings.js?v=32';
 import { draftStore, mergeDraft } from '../services/draftStore.js';
 import { RatingForm } from '../components/RatingForm.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
@@ -197,19 +197,27 @@ function storySectionsHtml() {
       ${
         history.length
           ? `<ol class="history-list">
-        ${history
-          .map(
-            (entry) => `
+        ${(() => {
+          let photoIndex = 0;
+          return history
+            .map((entry) => {
+              const photo = entry.src
+                ? `<button type="button" class="history-photo" data-index="${photoIndex++}">
+              <img src="${escapeHtml(entry.src)}" alt="${escapeHtml(entry.title)}" />
+            </button>`
+                : '';
+              return `
           <li class="history-item">
             <span class="history-year">${escapeHtml(entry.year)}</span>
             <div>
               <h3>${escapeHtml(entry.title)}</h3>
+              ${photo}
               <p>${escapeHtml(entry.body)}</p>
             </div>
-          </li>
-        `
-          )
-          .join('')}
+          </li>`;
+            })
+            .join('');
+        })()}
       </ol>`
           : `<p class="muted">Sports history will appear here.</p>`
       }
@@ -543,6 +551,15 @@ export function FeedbackView() {
       button.addEventListener('click', () => {
         const index = Number(button.dataset.index) || 0;
         openLightbox(eventPhotos, index);
+      });
+    });
+    const historyPhotos = (SITE.history || [])
+      .filter((entry) => entry.src)
+      .map((entry) => ({ src: entry.src, alt: entry.title || '' }));
+    section.querySelectorAll('.history-photo').forEach((button) => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.index) || 0;
+        openLightbox(historyPhotos, index);
       });
     });
 
