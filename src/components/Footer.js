@@ -1,4 +1,4 @@
-import { SITE } from '../config.js?v=30';
+import { SITE } from '../config.js?v=31';
 import { escapeHtml } from '../utils/helpers.js';
 
 export function Footer() {

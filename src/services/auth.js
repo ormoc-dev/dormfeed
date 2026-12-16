@@ -1,5 +1,5 @@
-import { GOOGLE_CLIENT_ID, API_BASE } from '../config.js?v=30';
-import { api, clearSession, readSession, refreshSession, saveSession } from './api.js?v=30';
+import { GOOGLE_CLIENT_ID, API_BASE } from '../config.js?v=31';
+import { api, clearSession, readSession, refreshSession, saveSession } from './api.js?v=31';
 
 const listeners = new Set();
 let currentUser = null;

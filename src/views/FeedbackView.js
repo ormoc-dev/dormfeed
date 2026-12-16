@@ -1,6 +1,6 @@
-import { SITE } from '../config.js?v=30';
-import { auth } from '../services/auth.js?v=30';
-import { ratingsService } from '../services/ratings.js?v=30';
+import { SITE } from '../config.js?v=31';
+import { auth } from '../services/auth.js?v=31';
+import { ratingsService } from '../services/ratings.js?v=31';
 import { draftStore, mergeDraft } from '../services/draftStore.js';
 import { RatingForm } from '../components/RatingForm.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
@@ -156,6 +156,63 @@ function galleryHtml() {
           )
           .join('')}
       </div>
+    </section>
+  `;
+}
+
+function storySectionsHtml() {
+  const events = SITE.eventPhotos || [];
+  const history = SITE.history || [];
+  const eventsTitle = SITE.eventsTitle || 'Events';
+  const historyTitle = SITE.historyTitle || 'Sports history';
+
+  return `
+    <section class="story-section" aria-label="${escapeHtml(eventsTitle)}">
+      <header>
+        <h2>${escapeHtml(eventsTitle)}</h2>
+        ${SITE.eventsDescription ? `<p class="story-section__lead">${escapeHtml(SITE.eventsDescription)}</p>` : ''}
+      </header>
+      ${
+        events.length
+          ? `<div class="event-grid">
+        ${events
+          .map(
+            (photo, index) => `
+          <button type="button" class="event-card" data-index="${index}">
+            <img src="${escapeHtml(photo.src)}" alt="${escapeHtml(photo.alt || eventsTitle)}" />
+            ${photo.alt ? `<span>${escapeHtml(photo.alt)}</span>` : ''}
+          </button>
+        `
+          )
+          .join('')}
+      </div>`
+          : `<p class="muted">Event photos will appear here.</p>`
+      }
+    </section>
+    <section class="story-section" aria-label="${escapeHtml(historyTitle)}">
+      <header>
+        <h2>${escapeHtml(historyTitle)}</h2>
+        ${SITE.historyDescription ? `<p class="story-section__lead">${escapeHtml(SITE.historyDescription)}</p>` : ''}
+      </header>
+      ${
+        history.length
+          ? `<ol class="history-list">
+        ${history
+          .map(
+            (entry) => `
+          <li class="history-item">
+            <span class="history-year">${escapeHtml(entry.year)}</span>
+            <div>
+              <h3>${escapeHtml(entry.title)}</h3>
+              <p>${escapeHtml(entry.body)}</p>
+            </div>
+          </li>
+        `
+          )
+          .join('')}
+      </ol>`
+          : `<p class="muted">Sports history will appear here.</p>`
+      }
     </section>
   `;
 }
@@ -476,9 +533,18 @@ export function FeedbackView() {
           }
         </div>
       </div>
+
+      ${storySectionsHtml()}
     `;
 
     const photos = SITE.photos || [];
+    const eventPhotos = SITE.eventPhotos || [];
+    section.querySelectorAll('.event-card').forEach((button) => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.index) || 0;
+        openLightbox(eventPhotos, index);
+      });
+    });
 
     const showGalleryPhoto = (index) => {
       if (!photos.length) return;

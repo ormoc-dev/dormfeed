@@ -176,7 +176,8 @@
 .admin-header h1,
 .panel h1,
 .panel h2,
-.reviews-block h2 {
+.reviews-block h2,
+.story-section h2 {
   font-family: var(--font-display);
   line-height: 1.15;
 }
@@ -362,6 +363,81 @@ textarea:focus {
 .reviews-block {
   display: grid;
   gap: 1rem;
+}
+
+.story-section {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 2.75rem;
+}
+
+.story-section h2 {
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+}
+
+.story-section__lead {
+  max-width: 40rem;
+  color: var(--muted);
+}
+
+.event-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.9rem;
+}
+
+.event-card {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.event-card img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+  background: #e6eef8;
+}
+
+.event-card span {
+  font-size: 0.92rem;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-item {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.history-year {
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.history-item h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.25rem;
+}
+
+.history-item p {
+  white-space: pre-wrap;
+  color: var(--ink);
 }
 
 .reviews-list {
@@ -1382,5 +1458,14 @@ body.lightbox-open {
 
   .review-comment-form .btn {
     justify-self: start;
+  }
+
+  .event-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .history-item {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
   }
 }

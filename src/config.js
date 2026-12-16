@@ -63,10 +63,15 @@ export function applySite(content) {
     'phoneTel',
     'galleryTitle',
     'galleryDescription',
+    'eventsTitle',
+    'historyTitle',
   ]) {
     if (typeof content[key] === 'string' && content[key].trim() !== '') {
       SITE[key] = content[key];
     }
+  }
+  for (const key of ['eventsDescription', 'historyDescription']) {
+    if (typeof content[key] === 'string') SITE[key] = content[key];
   }
   if (Number.isFinite(Number(content.latitude))) SITE.latitude = Number(content.latitude);
   if (Number.isFinite(Number(content.longitude))) SITE.longitude = Number(content.longitude);
@@ -76,6 +81,23 @@ export function applySite(content) {
       .map((photo) => ({
         src: photo.src,
         alt: typeof photo.alt === 'string' ? photo.alt : '',
+      }));
+  }
+  if (Array.isArray(content.eventPhotos)) {
+    SITE.eventPhotos = content.eventPhotos
+      .filter((photo) => photo && typeof photo.src === 'string' && photo.src)
+      .map((photo) => ({
+        src: photo.src,
+        alt: typeof photo.alt === 'string' ? photo.alt : '',
+      }));
+  }
+  if (Array.isArray(content.history)) {
+    SITE.history = content.history
+      .filter((entry) => entry && typeof entry.title === 'string' && entry.title.trim())
+      .map((entry) => ({
+        year: typeof entry.year === 'string' ? entry.year : '',
+        title: entry.title,
+        body: typeof entry.body === 'string' ? entry.body : '',
       }));
   }
 }
@@ -93,6 +115,12 @@ export const SITE = {
     'We value your feedback. Your feedback helps us improve, grow, and serve you better every time. It only takes a minute!',
   galleryTitle: 'Photos',
   galleryDescription: 'Rooms, lobby, bathroom, and the court beside the dormitory.',
+  eventsTitle: 'Events',
+  eventsDescription: 'Photos from dormitory events.',
+  historyTitle: 'Sports history',
+  historyDescription: 'Moments from the athletes who have stayed here.',
+  eventPhotos: [],
+  history: [],
   placeUrl:
     'https://www.google.com/searchviewer/10?output=search&svid=CCYSGioYOhYweDA6MHhmMmU4MjgxNjA5YjExMGZkGAo&hl=en&gl=PH',
   photos: [
