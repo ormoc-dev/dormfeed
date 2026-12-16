@@ -1,6 +1,6 @@
-import { SITE } from '../config.js?v=27';
+import { SITE } from '../config.js?v=29';
 import { googleIconHtml } from './GoogleIcon.js';
-import { auth } from '../services/auth.js?v=27';
+import { auth } from '../services/auth.js?v=29';
 import { escapeHtml, displayName, initials } from '../utils/helpers.js';
 
 export function Navbar() {

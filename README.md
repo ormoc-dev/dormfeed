@@ -14,7 +14,7 @@ Google place reference: [Place Viewer](https://www.google.com/searchviewer/10?ou
 
 ### 1. API and Supabase
 
-The browser calls `https://api2.ejeepdev.site` (or the local `api-dormfeed` folder when you open the site from XAMPP). Supabase keys stay in that API's `config.php`. See `api-dormfeed/README.md` for the GitHub FTP deploy and the login redirect URL.
+The browser reads `API_BASE` from `.env` and calls that backend. Supabase keys stay in the API `.env`.
 
 1. Open [supabase.com](https://supabase.com) and create a project.
 2. Put the project URL, anon key, and secret key in the API server config, not in this frontend.

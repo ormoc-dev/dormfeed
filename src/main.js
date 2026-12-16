@@ -1,12 +1,14 @@
-import { App } from './App.js?v=27';
-import router from './router/index.js?v=28';
-import { auth } from './services/auth.js?v=27';
+import { App } from './App.js?v=29';
+import { loadEnv } from './config.js?v=29';
+import router from './router/index.js?v=29';
+import { auth } from './services/auth.js?v=29';
 
 const root = document.getElementById('app');
 
 async function boot() {
   if (!root) return;
 
+  await loadEnv();
   root.appendChild(App());
   await auth.init();
   router.init('#router-view');

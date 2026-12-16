@@ -1,5 +1,5 @@
-import { Navbar } from './components/Navbar.js?v=27';
-import { Footer } from './components/Footer.js?v=27';
+import { Navbar } from './components/Navbar.js?v=29';
+import { Footer } from './components/Footer.js?v=29';
 
 export function App() {
   const wrapper = document.createElement('div');

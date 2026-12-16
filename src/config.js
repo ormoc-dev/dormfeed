@@ -1,11 +1,38 @@
 /**
- * Supabase keys live on the API server, not in this file.
- * Local XAMPP uses the API in this project. Every other host uses production.
+ * Backend address comes from dormfeed/.env (API_BASE).
+ * Supabase keys stay on the API server.
  */
-const localHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-export const API_BASE = localHost
-  ? `${location.origin}/oad_feedback/api-dormfeed`
-  : 'https://api2.ejeepdev.site';
+export let API_BASE = '';
+
+export async function loadEnv() {
+  const response = await fetch(new URL('../.env', import.meta.url));
+  if (!response.ok) {
+    throw new Error('Missing .env. Set API_BASE to the backend address.');
+  }
+
+  const values = {};
+  for (const line of (await response.text()).split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const splitAt = trimmed.indexOf('=');
+    if (splitAt === -1) continue;
+    const key = trimmed.slice(0, splitAt).trim();
+    let value = trimmed.slice(splitAt + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    values[key] = value;
+  }
+
+  const base = (values.API_BASE || '').replace(/\/+$/, '');
+  if (!base) {
+    throw new Error('API_BASE is missing from .env.');
+  }
+  API_BASE = base;
+}
 
 /**
  * Web client ID from Google Cloud (same one used in Supabase → Auth → Google).

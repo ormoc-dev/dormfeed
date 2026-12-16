@@ -1,6 +1,6 @@
-import { SITE } from '../config.js?v=27';
-import { auth } from '../services/auth.js?v=27';
-import { ratingsService } from '../services/ratings.js?v=27';
+import { SITE } from '../config.js?v=29';
+import { auth } from '../services/auth.js?v=29';
+import { ratingsService } from '../services/ratings.js?v=29';
 import { draftStore, mergeDraft } from '../services/draftStore.js';
 import { RatingForm } from '../components/RatingForm.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
