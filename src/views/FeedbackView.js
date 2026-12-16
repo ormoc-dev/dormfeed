@@ -1,8 +1,7 @@
-import { SITE } from '../config.js';
-import { auth } from '../services/auth.js';
-import { ratingsService } from '../services/ratings.js?v=26';
+import { SITE } from '../config.js?v=27';
+import { auth } from '../services/auth.js?v=27';
+import { ratingsService } from '../services/ratings.js?v=27';
 import { draftStore, mergeDraft } from '../services/draftStore.js';
-import { supabaseConfigured } from '../services/supabase.js';
 import { RatingForm } from '../components/RatingForm.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
 import { starsHtml } from '../components/StarRating.js';
@@ -223,7 +222,7 @@ function openLightbox(photos, startIndex) {
 function reactionError(err, fallback) {
   const message = err?.message || '';
   if (/review_reactions|review_comments|schema cache|does not exist|permission denied/i.test(message)) {
-    return 'Run supabase/review_reactions.sql and supabase/review_comments.sql in the Supabase SQL Editor, then refresh.';
+    return 'Run api-dormfeed/supabase/review_reactions.sql and review_comments.sql in the Supabase SQL Editor, then refresh.';
   }
   return message || fallback;
 }
@@ -357,16 +356,6 @@ export function FeedbackView() {
   document.addEventListener('visibilitychange', onPageHide);
 
   async function load() {
-    if (!supabaseConfigured) {
-      section.innerHTML = `
-        <div class="panel warn-panel">
-          <h1>Setup required</h1>
-          <p>Add your Supabase URL and anon key in <code>src/config.js</code>, then run the SQL files in <code>supabase/</code> one table at a time.</p>
-        </div>
-      `;
-      return;
-    }
-
     const gen = ++loadGen;
     const keepScreen = Boolean(section.querySelector('.hero'));
     if (!keepScreen) {
@@ -444,7 +433,7 @@ export function FeedbackView() {
 
       ${
         loadError
-          ? `<div class="panel warn-panel"><h2>Could not load ratings</h2><p>${escapeHtml(loadError)}</p><p class="muted">Run <code>supabase/ratings.sql</code> in the Supabase SQL Editor, then refresh.</p></div>`
+          ? `<div class="panel warn-panel"><h2>Could not load ratings</h2><p>${escapeHtml(loadError)}</p><p class="muted">Run <code>api-dormfeed/supabase/ratings.sql</code> in the Supabase SQL Editor, then refresh.</p></div>`
           : ''
       }
 
@@ -907,7 +896,7 @@ export function FeedbackView() {
           setCardStatus(
             card,
             /permission denied|row-level security|42501/i.test(message)
-              ? 'Run supabase/ratings.sql in the Supabase SQL Editor so you can delete your own review, then refresh.'
+              ? 'Run api-dormfeed/supabase/ratings.sql in the Supabase SQL Editor so you can delete your own review, then refresh.'
               : message || 'Could not delete your review.'
           );
         } finally {

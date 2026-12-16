@@ -12,16 +12,17 @@ Google place reference: [Place Viewer](https://www.google.com/searchviewer/10?ou
 
 ## Setup
 
-### 1. Create a Supabase project
+### 1. API and Supabase
+
+The browser calls `https://api2.ejeepdev.site` (or the local `api-dormfeed` folder when you open the site from XAMPP). Supabase keys stay in that API's `config.php`. See `api-dormfeed/README.md` for the GitHub FTP deploy and the login redirect URL.
 
 1. Open [supabase.com](https://supabase.com) and create a project.
-2. Copy **Project URL** and **anon public** key from **Project Settings → API**.
-3. Paste them into `src/config.js`.
+2. Put the project URL, anon key, and secret key in the API server config, not in this frontend.
 
 ### 2. Run the database schema
 
 1. Open **SQL Editor** in Supabase.
-2. Paste and run these files one at a time, in order: `supabase/profiles.sql`, `supabase/ratings.sql`, `supabase/review_reactions.sql`, `supabase/review_comments.sql`. Re-run the same four files after pulling security updates. `schema.sql` is only the run order.
+2. In the `api-dormfeed` repo, paste and run these files one at a time, in order: `supabase/profiles.sql`, `supabase/ratings.sql`, `supabase/review_reactions.sql`, `supabase/review_comments.sql`. Re-run the same four files after pulling security updates. `schema.sql` is only the run order.
 
 ### 3. Enable Google sign-in
 
@@ -29,9 +30,11 @@ Google place reference: [Place Viewer](https://www.google.com/searchviewer/10?ou
 2. Create OAuth credentials in [Google Cloud Console](https://console.cloud.google.com/apis/credentials):
    - Authorized redirect URI: `https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`
 3. Paste Client ID / Secret into the Supabase Google provider settings.
-4. Under **Authentication → URL Configuration**, add your site URL, e.g.:
+4. Under **Authentication → URL Configuration**, add your site URL and the API callback:
    - `http://localhost/oad_feedback/dormfeed/`
-   - your production URL
+   - your production site URL
+   - `https://api2.ejeepdev.site/auth/callback`
+   - `http://localhost/oad_feedback/api-dormfeed/auth/callback`
 
 ### 4. Make yourself admin
 

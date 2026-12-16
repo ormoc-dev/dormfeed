@@ -1,6 +1,5 @@
-import { auth } from '../services/auth.js';
-import { ratingsService } from '../services/ratings.js?v=26';
-import { supabaseConfigured } from '../services/supabase.js';
+import { auth } from '../services/auth.js?v=27';
+import { ratingsService } from '../services/ratings.js?v=27';
 import { starsHtml } from '../components/StarRating.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
 import {
@@ -18,11 +17,6 @@ export function AdminView() {
   let destroyed = false;
 
   async function load() {
-    if (!supabaseConfigured) {
-      section.innerHTML = `<div class="panel warn-panel"><h1>Configure Supabase first</h1></div>`;
-      return;
-    }
-
     if (!auth.isReady()) {
       section.innerHTML = `<div class="loading">Checking access…</div>`;
       return;

@@ -1,13 +1,11 @@
 /**
- * Public Supabase keys only (safe for the browser).
- * Secret key stays in .env — never import it here.
- *
- * Enable Google provider:
- * Authentication → Providers → Google
- * and add your site URL under Authentication → URL Configuration.
+ * Supabase keys live on the API server, not in this file.
+ * Local XAMPP uses the API in this project. Every other host uses production.
  */
-export const SUPABASE_URL = 'https://rgdxjdipjbvwkaoqgpax.supabase.co';
-export const SUPABASE_ANON_KEY = 'sb_publishable_zU3LaZhWgjx9tslx7oQbog_8dJiG8qc';
+const localHost = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+export const API_BASE = localHost
+  ? `${location.origin}/oad_feedback/api-dormfeed`
+  : 'https://api2.ejeepdev.site';
 
 /**
  * Web client ID from Google Cloud (same one used in Supabase → Auth → Google).

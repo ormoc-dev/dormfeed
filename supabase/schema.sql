@@ -1,6 +1,0 @@
--- Each table is in its own file. Run them separately, in this order:
---
--- 1. supabase/profiles.sql
--- 2. supabase/ratings.sql
--- 3. supabase/review_reactions.sql
--- 4. supabase/review_comments.sql

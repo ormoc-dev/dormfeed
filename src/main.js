@@ -1,6 +1,6 @@
-import { App } from './App.js?v=26';
-import router from './router/index.js?v=26';
-import { auth } from './services/auth.js';
+import { App } from './App.js?v=27';
+import router from './router/index.js?v=28';
+import { auth } from './services/auth.js?v=27';
 
 const root = document.getElementById('app');
 
