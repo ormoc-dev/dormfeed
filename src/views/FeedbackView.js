@@ -1,6 +1,6 @@
 import { SITE } from '../config.js';
 import { auth } from '../services/auth.js';
-import { ratingsService } from '../services/ratings.js';
+import { ratingsService } from '../services/ratings.js?v=26';
 import { draftStore, mergeDraft } from '../services/draftStore.js';
 import { supabaseConfigured } from '../services/supabase.js';
 import { RatingForm } from '../components/RatingForm.js';
@@ -379,7 +379,7 @@ export function FeedbackView() {
         ratingsService.getStats(),
         ratingsService.listPublic(),
         userId ? ratingsService.getMine(userId) : Promise.resolve(null),
-        ratingsService.listReactions().catch(() => []),
+        ratingsService.listReactionSummary(userId).catch(() => []),
         ratingsService.listComments().catch(() => []),
         userId ? draftStore.get(userId) : Promise.resolve(null),
       ]);
@@ -419,11 +419,11 @@ export function FeedbackView() {
     const commentRows = Array.isArray(comments) ? comments : [];
 
     const reactionFor = (ratingId) => {
-      const rows = reactionRows.filter((row) => row.rating_id === ratingId);
+      const row = reactionRows.find((item) => item.rating_id === ratingId);
       return {
-        likes: rows.filter((row) => row.reaction === 'like').length,
-        dislikes: rows.filter((row) => row.reaction === 'dislike').length,
-        mine: rows.find((row) => row.user_id === user?.id)?.reaction || null,
+        likes: Number(row?.likes) || 0,
+        dislikes: Number(row?.dislikes) || 0,
+        mine: row?.mine || null,
       };
     };
 
@@ -476,7 +476,10 @@ export function FeedbackView() {
                     reviewCard(rating, {
                       ...reactionFor(rating.id),
                       comments: commentsFor(rating.id),
-                      own: Boolean(user && rating.user_id === user.id),
+                      own: Boolean(
+                        user &&
+                          (rating.user_id === user.id || (myRating && rating.id === myRating.id))
+                      ),
                     })
                   )
                   .join('')
@@ -924,11 +927,22 @@ export function FeedbackView() {
           setCardStatus(card, '');
           try {
             const next = await ratingsService.setReaction(ratingId, signedIn.id, btn.dataset.reaction);
-            const existing = reactionRows.findIndex(
-              (row) => row.rating_id === ratingId && row.user_id === signedIn.id
-            );
-            if (existing >= 0) reactionRows.splice(existing, 1);
-            if (next) reactionRows.push({ rating_id: ratingId, user_id: signedIn.id, reaction: next });
+            const current = reactionFor(ratingId);
+            let likes = current.likes;
+            let dislikes = current.dislikes;
+            if (current.mine === 'like') likes -= 1;
+            if (current.mine === 'dislike') dislikes -= 1;
+            if (next === 'like') likes += 1;
+            if (next === 'dislike') dislikes += 1;
+            const updated = {
+              rating_id: ratingId,
+              likes: Math.max(0, likes),
+              dislikes: Math.max(0, dislikes),
+              mine: next,
+            };
+            const index = reactionRows.findIndex((row) => row.rating_id === ratingId);
+            if (index >= 0) reactionRows[index] = updated;
+            else reactionRows.push(updated);
             paintReaction(card, ratingId);
           } catch (err) {
             setCardStatus(card, reactionError(err, 'Could not save that reaction.'));

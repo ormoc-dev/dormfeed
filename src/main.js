@@ -1,5 +1,5 @@
-import { App } from './App.js';
-import router from './router/index.js';
+import { App } from './App.js?v=26';
+import router from './router/index.js?v=26';
 import { auth } from './services/auth.js';
 
 const root = document.getElementById('app');

@@ -1,5 +1,5 @@
-import { FeedbackView } from '../views/FeedbackView.js';
-import { AdminView } from '../views/AdminView.js';
+import { FeedbackView } from '../views/FeedbackView.js?v=26';
+import { AdminView } from '../views/AdminView.js?v=26';
 
 const routes = [
   { path: '/', name: 'feedback', component: FeedbackView },

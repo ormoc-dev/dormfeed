@@ -1,5 +1,5 @@
 import { auth } from '../services/auth.js';
-import { ratingsService } from '../services/ratings.js';
+import { ratingsService } from '../services/ratings.js?v=26';
 import { supabaseConfigured } from '../services/supabase.js';
 import { starsHtml } from '../components/StarRating.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';

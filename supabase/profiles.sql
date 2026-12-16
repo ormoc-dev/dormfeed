@@ -86,27 +86,63 @@ on conflict (id) do nothing;
 
 alter table public.profiles enable row level security;
 
+-- Browser sessions can read their own row. Admins can read the directory.
+-- Other accounts, including anonymous visitors, cannot. Names shown on
+-- public reviews come from public_reviews / public_comments, which omit email.
 drop policy if exists "Profiles are viewable by everyone" on public.profiles;
-create policy "Profiles are viewable by everyone"
+drop policy if exists "Users can read own profile" on public.profiles;
+create policy "Users can read own profile"
   on public.profiles for select
-  using (true);
+  using (auth.uid() = id or public.is_admin());
 
 drop policy if exists "Users can insert own profile" on public.profiles;
 create policy "Users can insert own profile"
   on public.profiles for insert
-  with check (auth.uid() = id);
+  with check (auth.uid() = id and role = 'user');
 
 drop policy if exists "Users can update own profile" on public.profiles;
 create policy "Users can update own profile"
   on public.profiles for update
   using (auth.uid() = id)
-  with check (auth.uid() = id);
+  with check (
+    auth.uid() = id
+    and (role = 'user' or public.is_admin())
+  );
+
+-- Blocks a signed-in user from writing role, even if a later grant is broader.
+-- The SQL editor has no user JWT, so the admin promotion statement still works.
+create or replace function public.protect_profile_role()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if auth.role() in ('authenticated', 'anon') and not public.is_admin() then
+    if tg_op = 'INSERT' and new.role is distinct from 'user' then
+      raise exception 'role is read-only';
+    end if;
+    if tg_op = 'UPDATE' and new.role is distinct from old.role then
+      raise exception 'role is read-only';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_protect_role on public.profiles;
+create trigger profiles_protect_role
+  before insert or update on public.profiles
+  for each row execute function public.protect_profile_role();
+
+revoke all on function public.protect_profile_role() from public, anon, authenticated;
 
 grant usage on schema public to anon, authenticated, service_role;
-grant select on table public.profiles to anon, authenticated;
+revoke select on table public.profiles from anon;
+grant select on table public.profiles to authenticated;
 grant insert, update on table public.profiles to authenticated;
 grant all on table public.profiles to service_role;
 grant execute on function public.ensure_profile() to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
 
 -- After you sign in once with Google, promote yourself to admin:
 -- update public.profiles set role = 'admin' where email = 'you@gmail.com';

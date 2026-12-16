@@ -21,7 +21,7 @@ Google place reference: [Place Viewer](https://www.google.com/searchviewer/10?ou
 ### 2. Run the database schema
 
 1. Open **SQL Editor** in Supabase.
-2. Paste and run everything in `supabase/schema.sql`.
+2. Paste and run these files one at a time, in order: `supabase/profiles.sql`, `supabase/ratings.sql`, `supabase/review_reactions.sql`, `supabase/review_comments.sql`. Re-run the same four files after pulling security updates. `schema.sql` is only the run order.
 
 ### 3. Enable Google sign-in
 

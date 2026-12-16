@@ -63,6 +63,32 @@ create policy "Users can update own rating"
   using (auth.uid() = user_id or public.is_admin())
   with check (auth.uid() = user_id or public.is_admin());
 
+-- Authors can edit their scores and comment. They cannot un-hide a review.
+-- Admins (and the SQL editor, which has no user JWT) still can.
+create or replace function public.protect_rating_visibility()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if auth.role() in ('authenticated', 'anon') and not public.is_admin() then
+    if tg_op = 'INSERT' then
+      new.is_visible := true;
+    else
+      new.is_visible := old.is_visible;
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists ratings_protect_visibility on public.ratings;
+create trigger ratings_protect_visibility
+  before insert or update on public.ratings
+  for each row execute function public.protect_rating_visibility();
+
+revoke all on function public.protect_rating_visibility() from public, anon, authenticated;
+
 drop policy if exists "Admins can delete ratings" on public.ratings;
 drop policy if exists "Users can delete own rating" on public.ratings;
 create policy "Users can delete own rating"
@@ -91,3 +117,28 @@ grant select on table public.ratings to anon, authenticated;
 grant insert, update, delete on table public.ratings to authenticated;
 grant all on table public.ratings to service_role;
 grant select on table public.rating_stats to anon, authenticated, service_role;
+
+-- Public cards: name and photo only, and only for a visible review.
+-- security_invoker off so this can read profiles after the profiles select
+-- policy was limited to the owner and admins. Email and role are not selected.
+create or replace view public.public_reviews as
+select
+  r.id,
+  r.overall,
+  r.cleanliness,
+  r.safety,
+  r.facilities,
+  r.value_for_money,
+  r.comment,
+  r.created_at,
+  r.updated_at,
+  case when r.user_id = auth.uid() then r.user_id else null end as user_id,
+  p.full_name,
+  p.avatar_url
+from public.ratings r
+left join public.profiles p on p.id = r.user_id
+where r.is_visible = true;
+
+alter view public.public_reviews set (security_invoker = off);
+
+grant select on table public.public_reviews to anon, authenticated, service_role;

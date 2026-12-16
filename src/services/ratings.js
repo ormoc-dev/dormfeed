@@ -36,6 +36,15 @@ function ensureClient() {
   return supabase;
 }
 
+function isMissingObject(error) {
+  const message = `${error?.message || ''} ${error?.details || ''}`;
+  return (
+    error?.code === 'PGRST205' ||
+    error?.code === '42P01' ||
+    /schema cache|does not exist|could not find the table/i.test(message)
+  );
+}
+
 export const ratingsService = {
   async getStats() {
     const client = ensureClient();
@@ -60,6 +69,35 @@ export const ratingsService = {
 
   async listPublic() {
     const client = ensureClient();
+    const view = await client
+      .from('public_reviews')
+      .select(
+        'id, overall, cleanliness, safety, facilities, value_for_money, comment, created_at, updated_at, user_id, full_name, avatar_url'
+      )
+      .order('created_at', { ascending: false });
+
+    if (!view.error) {
+      return (view.data || []).map((row) => ({
+        id: row.id,
+        overall: row.overall,
+        cleanliness: row.cleanliness,
+        safety: row.safety,
+        facilities: row.facilities,
+        value_for_money: row.value_for_money,
+        comment: row.comment,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+        user_id: row.user_id,
+        is_visible: true,
+        profiles: {
+          full_name: row.full_name,
+          avatar_url: row.avatar_url,
+        },
+      }));
+    }
+
+    if (!isMissingObject(view.error)) throw view.error;
+
     const { data, error } = await client
       .from('ratings')
       .select(
@@ -76,8 +114,7 @@ export const ratingsService = {
         user_id,
         profiles!ratings_user_id_profiles_fkey (
           full_name,
-          avatar_url,
-          email
+          avatar_url
         )
       `
       )
@@ -141,7 +178,6 @@ export const ratingsService = {
       safety: payload.safety ? Number(payload.safety) : null,
       facilities: payload.facilities ? Number(payload.facilities) : null,
       comment: (payload.comment || '').trim() || null,
-      is_visible: true,
     };
 
     const { data, error } = await client
@@ -170,14 +206,68 @@ export const ratingsService = {
     if (error) throw error;
   },
 
-  async listReactions() {
+  async listReactionSummary(userId) {
     const client = ensureClient();
+    const countsResult = await client
+      .from('review_reaction_counts')
+      .select('rating_id, likes, dislikes');
+
+    if (countsResult.error && !isMissingObject(countsResult.error)) {
+      throw countsResult.error;
+    }
+
+    if (!countsResult.error) {
+      const mineByRating = new Map();
+      if (userId) {
+        const mineResult = await client
+          .from('review_reactions')
+          .select('rating_id, reaction')
+          .eq('user_id', userId);
+        if (mineResult.error) throw mineResult.error;
+        for (const row of mineResult.data || []) {
+          mineByRating.set(row.rating_id, row.reaction);
+        }
+      }
+
+      const summaries = (countsResult.data || []).map((row) => ({
+        rating_id: row.rating_id,
+        likes: Number(row.likes) || 0,
+        dislikes: Number(row.dislikes) || 0,
+        mine: mineByRating.get(row.rating_id) || null,
+      }));
+
+      for (const [ratingId, reaction] of mineByRating) {
+        if (!summaries.some((row) => row.rating_id === ratingId)) {
+          summaries.push({
+            rating_id: ratingId,
+            likes: reaction === 'like' ? 1 : 0,
+            dislikes: reaction === 'dislike' ? 1 : 0,
+            mine: reaction,
+          });
+        }
+      }
+      return summaries;
+    }
+
     const { data, error } = await client
       .from('review_reactions')
       .select('rating_id, user_id, reaction');
-
     if (error) throw error;
-    return data || [];
+
+    const grouped = new Map();
+    for (const row of data || []) {
+      const current = grouped.get(row.rating_id) || {
+        rating_id: row.rating_id,
+        likes: 0,
+        dislikes: 0,
+        mine: null,
+      };
+      if (row.reaction === 'like') current.likes += 1;
+      if (row.reaction === 'dislike') current.dislikes += 1;
+      if (userId && row.user_id === userId) current.mine = row.reaction;
+      grouped.set(row.rating_id, current);
+    }
+    return [...grouped.values()];
   },
 
   async setReaction(ratingId, userId, reaction) {
@@ -211,19 +301,37 @@ export const ratingsService = {
 
   async listComments() {
     const client = ensureClient();
+    const view = await client
+      .from('public_comments')
+      .select('id, rating_id, body, created_at, full_name, avatar_url')
+      .order('created_at', { ascending: true });
+
+    if (!view.error) {
+      return (view.data || []).map((row) => ({
+        id: row.id,
+        rating_id: row.rating_id,
+        body: row.body,
+        created_at: row.created_at,
+        profiles: {
+          full_name: row.full_name,
+          avatar_url: row.avatar_url,
+        },
+      }));
+    }
+
+    if (!isMissingObject(view.error)) throw view.error;
+
     const { data, error } = await client
       .from('review_comments')
       .select(
         `
         id,
         rating_id,
-        user_id,
         body,
         created_at,
         profiles (
           full_name,
-          avatar_url,
-          email
+          avatar_url
         )
       `
       )
@@ -238,7 +346,7 @@ export const ratingsService = {
     const { data, error } = await client
       .from('review_comments')
       .insert({ rating_id: ratingId, user_id: userId, body })
-      .select('id, rating_id, user_id, body, created_at')
+      .select('id, rating_id, body, created_at')
       .single();
 
     if (error) throw error;
