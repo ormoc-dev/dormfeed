@@ -1,4 +1,4 @@
-import { api } from './api.js?v=32';
+import { api } from './api.js?v=34';
 
 function mapReview(row) {
   if (row.profiles) {

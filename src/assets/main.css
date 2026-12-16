@@ -453,14 +453,60 @@ textarea:focus {
   background: #e6eef8;
 }
 
-.history-item p {
-  white-space: pre-wrap;
+.history-copy {
   color: var(--ink);
+}
+
+.history-rest {
+  display: none;
+  white-space: pre-wrap;
+}
+
+.history-rest::before {
+  content: " ";
+}
+
+.history-item.is-open .history-rest {
+  display: inline;
+}
+
+.history-more {
+  margin-top: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.history-more:hover {
+  text-decoration: underline;
 }
 
 .reviews-list {
   display: grid;
   gap: 1.5rem;
+}
+
+.review-card.is-extra {
+  display: none;
+}
+
+.reviews-more {
+  margin-top: 1rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reviews-more:hover {
+  text-decoration: underline;
 }
 
 .review-card {

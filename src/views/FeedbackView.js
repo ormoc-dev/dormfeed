@@ -1,6 +1,6 @@
-import { SITE } from '../config.js?v=32';
-import { auth } from '../services/auth.js?v=32';
-import { ratingsService } from '../services/ratings.js?v=32';
+import { SITE } from '../config.js?v=34';
+import { auth } from '../services/auth.js?v=34';
+import { ratingsService } from '../services/ratings.js?v=34';
 import { draftStore, mergeDraft } from '../services/draftStore.js';
 import { RatingForm } from '../components/RatingForm.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
@@ -160,6 +160,18 @@ function galleryHtml() {
   `;
 }
 
+function storyPreview(body) {
+  const text = String(body || '').replace(/\r\n/g, '\n').trim();
+  const match = text.match(/^[\s\S]*?[.!?…](?=\s|$)/);
+  if (!match || match[0].length >= text.length) {
+    return { lead: text, rest: '' };
+  }
+  return {
+    lead: match[0].trim(),
+    rest: text.slice(match[0].length).trim(),
+  };
+}
+
 function storySectionsHtml() {
   const events = SITE.eventPhotos || [];
   const history = SITE.history || [];
@@ -206,13 +218,22 @@ function storySectionsHtml() {
               <img src="${escapeHtml(entry.src)}" alt="${escapeHtml(entry.title)}" />
             </button>`
                 : '';
+              const preview = storyPreview(entry.body);
+              const more = preview.rest
+                ? `<button type="button" class="history-more" aria-expanded="false">See more</button>`
+                : '';
               return `
           <li class="history-item">
             <span class="history-year">${escapeHtml(entry.year)}</span>
             <div>
               <h3>${escapeHtml(entry.title)}</h3>
               ${photo}
-              <p>${escapeHtml(entry.body)}</p>
+              <p class="history-copy"><span class="history-lead">${escapeHtml(preview.lead)}</span>${
+                preview.rest
+                  ? `<span class="history-rest">${escapeHtml(preview.rest)}</span>`
+                  : ''
+              }</p>
+              ${more}
             </div>
           </li>`;
             })
@@ -361,8 +382,9 @@ function reviewCard(rating, extras) {
   const name = displayName(profile);
   const { likes = 0, dislikes = 0, mine = null, comments = [], own = false } = extras || {};
 
+  const extra = extras?.extra ? ' is-extra' : '';
   return `
-    <article class="review-card${own ? ' review-card--own' : ''}" data-rating-id="${escapeHtml(rating.id)}">
+    <article class="review-card${own ? ' review-card--own' : ''}${extra}" data-rating-id="${escapeHtml(rating.id)}">
       ${own ? reviewMenuHtml() : ''}
       <header class="review-card__head">
         ${personAvatar(profile, name)}
@@ -526,7 +548,7 @@ export function FeedbackView() {
           ${
             reviews.length
               ? reviews
-                  .map((rating) =>
+                  .map((rating, index) =>
                     reviewCard(rating, {
                       ...reactionFor(rating.id),
                       comments: commentsFor(rating.id),
@@ -534,12 +556,14 @@ export function FeedbackView() {
                         user &&
                           (rating.user_id === user.id || (myRating && rating.id === myRating.id))
                       ),
+                      extra: index >= 3,
                     })
                   )
                   .join('')
               : `<p class="muted">No reviews yet. Be the first to rate.</p>`
           }
         </div>
+        <button type="button" class="reviews-more" ${reviews.length > 3 ? '' : 'hidden'} aria-expanded="false">Show more</button>
       </div>
 
       ${storySectionsHtml()}
@@ -560,6 +584,14 @@ export function FeedbackView() {
       button.addEventListener('click', () => {
         const index = Number(button.dataset.index) || 0;
         openLightbox(historyPhotos, index);
+      });
+    });
+    section.querySelectorAll('.history-more').forEach((button) => {
+      button.addEventListener('click', () => {
+        const item = button.closest('.history-item');
+        const open = item.classList.toggle('is-open');
+        button.setAttribute('aria-expanded', String(open));
+        button.textContent = open ? 'See less' : 'See more';
       });
     });
 
@@ -892,6 +924,7 @@ export function FeedbackView() {
       }
 
       section.querySelector('#rate-panel')?.remove();
+      syncReviewWindow();
     };
 
     const applyRemoved = (ratingId) => {
@@ -904,7 +937,9 @@ export function FeedbackView() {
       const list = section.querySelector('.reviews-list');
       if (list && !list.querySelector('.review-card')) {
         list.innerHTML = `<p class="muted">No reviews yet. Be the first to rate.</p>`;
+        list.classList.remove('is-open');
       }
+      syncReviewWindow();
       mountComposer(null);
     };
 
@@ -1067,6 +1102,26 @@ export function FeedbackView() {
         }
       });
     };
+
+    const syncReviewWindow = () => {
+      const list = section.querySelector('.reviews-list');
+      const more = section.querySelector('.reviews-more');
+      if (!list || !more) return;
+      const cards = [...list.querySelectorAll(':scope > .review-card')];
+      const open = list.classList.contains('is-open');
+      cards.forEach((card, index) => {
+        card.classList.toggle('is-extra', !open && index >= 3);
+      });
+      const overflow = cards.length > 3;
+      more.hidden = !overflow;
+      more.setAttribute('aria-expanded', String(open && overflow));
+      more.textContent = open ? 'Show less' : 'Show more';
+    };
+
+    section.querySelector('.reviews-more')?.addEventListener('click', () => {
+      section.querySelector('.reviews-list')?.classList.toggle('is-open');
+      syncReviewWindow();
+    });
 
     section.querySelectorAll('.review-card').forEach(bindReviewCard);
 
