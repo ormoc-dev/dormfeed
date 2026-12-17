@@ -1,4 +1,4 @@
-import { API_BASE } from '../config.js?v=34';
+import { API_BASE } from '../config.js?v=36';
 
 const STORAGE_KEY = 'oad_api_session';
 

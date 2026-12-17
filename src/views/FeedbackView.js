@@ -1,6 +1,6 @@
-import { SITE } from '../config.js?v=34';
-import { auth } from '../services/auth.js?v=34';
-import { ratingsService } from '../services/ratings.js?v=34';
+import { SITE } from '../config.js?v=36';
+import { auth } from '../services/auth.js?v=36';
+import { ratingsService } from '../services/ratings.js?v=36';
 import { draftStore, mergeDraft } from '../services/draftStore.js';
 import { RatingForm } from '../components/RatingForm.js';
 import { googleIconHtml } from '../components/GoogleIcon.js';
@@ -351,28 +351,11 @@ function reviewMenuHtml() {
   `;
 }
 
-function sentencePreview(text, limit = 3) {
-  const breaks = /(?<=[.!?])\s+(?=[A-Z])/g;
-  let count = 0;
-  let match;
-  while ((match = breaks.exec(text)) !== null) {
-    count += 1;
-    if (count === limit) return text.slice(0, match.index).trim();
-  }
-  return null;
-}
-
 function reviewBodyHtml(comment) {
-  const preview = sentencePreview(comment);
-  if (!preview) {
-    return `<p class="review-card__body">${escapeHtml(comment)}</p>`;
-  }
-
   return `
     <div class="review-card__body">
-      <p class="review-card__preview">${escapeHtml(preview)}</p>
-      <p class="review-card__full" hidden>${escapeHtml(comment)}</p>
-      <button type="button" class="review-more" data-more aria-expanded="false">See more</button>
+      <p class="review-card__text">${escapeHtml(comment)}</p>
+      <button type="button" class="review-more is-spare" data-more aria-expanded="false" tabindex="-1">See more</button>
     </div>
   `;
 }
@@ -556,14 +539,14 @@ export function FeedbackView() {
                         user &&
                           (rating.user_id === user.id || (myRating && rating.id === myRating.id))
                       ),
-                      extra: index >= 3,
+                      extra: index >= 4,
                     })
                   )
                   .join('')
               : `<p class="muted">No reviews yet. Be the first to rate.</p>`
           }
         </div>
-        <button type="button" class="reviews-more" ${reviews.length > 3 ? '' : 'hidden'} aria-expanded="false">Show more</button>
+        <button type="button" class="reviews-more" ${reviews.length > 4 ? '' : 'hidden'} aria-expanded="false">Show more</button>
       </div>
 
       ${storySectionsHtml()}
@@ -758,6 +741,35 @@ export function FeedbackView() {
     };
 
     const ratePanel = section.querySelector('#rate-panel');
+    let rateDocked = false;
+
+    const placeRatePanel = () => {
+      const panel = section.querySelector('#rate-panel');
+      if (!panel) {
+        section.classList.remove('has-rate-dock');
+        return;
+      }
+      panel.classList.toggle('is-floating', !rateDocked);
+      section.classList.toggle('has-rate-dock', !rateDocked);
+    };
+
+    const armRatePanel = () => {
+      const panel = section.querySelector('#rate-panel');
+      if (!panel) return;
+      placeRatePanel();
+      if (panel.querySelector('.rate-panel__close')) return;
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'rate-panel__close';
+      close.setAttribute('aria-label', 'Close');
+      close.textContent = '×';
+      close.addEventListener('click', () => {
+        rateDocked = true;
+        placeRatePanel();
+      });
+      panel.prepend(close);
+    };
+
     if (ratePanel && !user) {
       ratePanel.innerHTML = `
         <h2>Want to leave a rating?</h2>
@@ -775,6 +787,7 @@ export function FeedbackView() {
           alert(err.message || 'Google sign-in failed.');
         }
       });
+      armRatePanel();
     }
 
     const closeMenus = (except) => {
@@ -815,16 +828,30 @@ export function FeedbackView() {
       });
     };
 
+    const fitReviewText = (card) => {
+      const moreBtn = card.querySelector('[data-more]');
+      const text = card.querySelector('.review-card__text');
+      if (!moreBtn || !text || text.classList.contains('is-open')) return;
+      if (card.classList.contains('is-extra')) return;
+      text.style.display = 'block';
+      text.style.webkitLineClamp = 'unset';
+      const full = text.scrollHeight;
+      text.style.display = '';
+      text.style.webkitLineClamp = '';
+      const overflowing = full > text.clientHeight + 1;
+      moreBtn.classList.toggle('is-spare', !overflowing);
+      moreBtn.tabIndex = overflowing ? 0 : -1;
+    };
+
     const bindMore = (card) => {
       const moreBtn = card.querySelector('[data-more]');
-      if (!moreBtn || moreBtn.dataset.bound === '1') return;
+      const text = card.querySelector('.review-card__text');
+      if (!moreBtn || !text || moreBtn.dataset.bound === '1') return;
       moreBtn.dataset.bound = '1';
+      fitReviewText(card);
       moreBtn.addEventListener('click', () => {
-        const preview = card.querySelector('.review-card__preview');
-        const full = card.querySelector('.review-card__full');
         const expanded = moreBtn.getAttribute('aria-expanded') === 'true';
-        preview.hidden = !expanded;
-        full.hidden = expanded;
+        text.classList.toggle('is-open', !expanded);
         moreBtn.setAttribute('aria-expanded', String(!expanded));
         moreBtn.textContent = expanded ? 'See more' : 'See less';
       });
@@ -874,6 +901,7 @@ export function FeedbackView() {
           },
         })
       );
+      armRatePanel();
     };
 
     const applySaved = (row) => {
@@ -924,6 +952,7 @@ export function FeedbackView() {
       }
 
       section.querySelector('#rate-panel')?.remove();
+      section.classList.remove('has-rate-dock');
       syncReviewWindow();
     };
 
@@ -1110,9 +1139,10 @@ export function FeedbackView() {
       const cards = [...list.querySelectorAll(':scope > .review-card')];
       const open = list.classList.contains('is-open');
       cards.forEach((card, index) => {
-        card.classList.toggle('is-extra', !open && index >= 3);
+        card.classList.toggle('is-extra', !open && index >= 4);
       });
-      const overflow = cards.length > 3;
+      cards.forEach((card) => fitReviewText(card));
+      const overflow = cards.length > 4;
       more.hidden = !overflow;
       more.setAttribute('aria-expanded', String(open && overflow));
       more.textContent = open ? 'Show less' : 'Show more';

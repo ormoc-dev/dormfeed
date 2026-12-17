@@ -1,6 +1,6 @@
-import { SITE } from '../config.js?v=34';
+import { SITE } from '../config.js?v=36';
 import { googleIconHtml } from './GoogleIcon.js';
-import { auth } from '../services/auth.js?v=34';
+import { auth } from '../services/auth.js?v=36';
 import { escapeHtml, displayName, initials } from '../utils/helpers.js';
 
 export function Navbar() {
@@ -16,13 +16,17 @@ export function Navbar() {
     const authBlock = user
       ? `
         <div class="navbar__user">
-          ${
-            profile?.avatar_url
-              ? `<img class="avatar" src="${escapeHtml(profile.avatar_url)}" alt="" />`
-              : `<span class="avatar avatar--fallback">${escapeHtml(initials(name))}</span>`
-          }
+          <button type="button" class="navbar__profile" id="btn-profile" aria-haspopup="menu" aria-expanded="false" aria-label="${escapeHtml(name)}">
+            ${
+              profile?.avatar_url
+                ? `<img class="avatar" src="${escapeHtml(profile.avatar_url)}" alt="" />`
+                : `<span class="avatar avatar--fallback">${escapeHtml(initials(name))}</span>`
+            }
+          </button>
           <span class="navbar__user-name">${escapeHtml(name)}</span>
-          <button type="button" class="btn btn--ghost" id="btn-signout">Sign out</button>
+          <div class="navbar__menu" role="menu" hidden>
+            <button type="button" role="menuitem" id="btn-signout">Sign out</button>
+          </div>
         </div>
       `
       : `
@@ -52,7 +56,16 @@ export function Navbar() {
     `;
 
     const signIn = header.querySelector('#btn-signin');
+    const profileBtn = header.querySelector('#btn-profile');
+    const menu = header.querySelector('.navbar__menu');
     const signOut = header.querySelector('#btn-signout');
+
+    const closeMenu = () => {
+      if (!menu || !profileBtn) return;
+      menu.hidden = true;
+      profileBtn.setAttribute('aria-expanded', 'false');
+    };
+    header._closeAccount = closeMenu;
 
     if (signIn) {
       signIn.addEventListener('click', async () => {
@@ -64,8 +77,15 @@ export function Navbar() {
       });
     }
 
+    profileBtn?.addEventListener('click', () => {
+      const open = menu.hidden;
+      menu.hidden = !open;
+      profileBtn.setAttribute('aria-expanded', String(open));
+    });
+
     if (signOut) {
       signOut.addEventListener('click', async () => {
+        closeMenu();
         try {
           await auth.signOut();
         } catch (err) {
@@ -74,6 +94,17 @@ export function Navbar() {
       });
     }
   };
+
+  if (!header.dataset.menuBound) {
+    header.dataset.menuBound = '1';
+    document.addEventListener('click', (event) => {
+      if (event.target.closest('#btn-profile, .navbar__menu')) return;
+      header._closeAccount?.();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') header._closeAccount?.();
+    });
+  }
 
   const unsubscribe = auth.subscribe(render);
   header._cleanup = unsubscribe;

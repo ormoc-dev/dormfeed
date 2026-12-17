@@ -1,7 +1,7 @@
-import { App } from './App.js?v=34';
-import { loadEnv, loadSite } from './config.js?v=34';
-import router from './router/index.js?v=34';
-import { auth } from './services/auth.js?v=34';
+import { App } from './App.js?v=37';
+import { loadEnv, loadSite } from './config.js?v=36';
+import router from './router/index.js?v=36';
+import { auth } from './services/auth.js?v=36';
 
 const root = document.getElementById('app');
 
