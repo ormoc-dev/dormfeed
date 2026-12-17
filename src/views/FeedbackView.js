@@ -180,7 +180,7 @@ function storySectionsHtml() {
 
   return `
     <section class="story-section" aria-label="${escapeHtml(eventsTitle)}">
-      <header>
+      <header class="story-section__head">
         <h2>${escapeHtml(eventsTitle)}</h2>
         ${SITE.eventsDescription ? `<p class="story-section__lead">${escapeHtml(SITE.eventsDescription)}</p>` : ''}
       </header>
@@ -198,11 +198,11 @@ function storySectionsHtml() {
           )
           .join('')}
       </div>`
-          : `<p class="muted">Event photos will appear here.</p>`
+          : `<div class="story-empty"><p>Event photos will appear here.</p></div>`
       }
     </section>
     <section class="story-section" aria-label="${escapeHtml(historyTitle)}">
-      <header>
+      <header class="story-section__head">
         <h2>${escapeHtml(historyTitle)}</h2>
         ${SITE.historyDescription ? `<p class="story-section__lead">${escapeHtml(SITE.historyDescription)}</p>` : ''}
       </header>
@@ -224,10 +224,10 @@ function storySectionsHtml() {
                 : '';
               return `
           <li class="history-item">
-            <span class="history-year">${escapeHtml(entry.year)}</span>
-            <div>
+            ${photo}
+            <div class="history-body">
+              <span class="history-year">${escapeHtml(entry.year)}</span>
               <h3>${escapeHtml(entry.title)}</h3>
-              ${photo}
               <p class="history-copy"><span class="history-lead">${escapeHtml(preview.lead)}</span>${
                 preview.rest
                   ? `<span class="history-rest">${escapeHtml(preview.rest)}</span>`
@@ -240,7 +240,7 @@ function storySectionsHtml() {
             .join('');
         })()}
       </ol>`
-          : `<p class="muted">Sports history will appear here.</p>`
+          : `<div class="story-empty"><p>Sports history will appear here.</p></div>`
       }
     </section>
   `;

@@ -1,6 +1,6 @@
 import { App } from './App.js?v=37';
 import { loadEnv, loadSite } from './config.js?v=36';
-import router from './router/index.js?v=36';
+import router from './router/index.js?v=38';
 import { auth } from './services/auth.js?v=36';
 
 const root = document.getElementById('app');

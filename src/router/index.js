@@ -1,4 +1,4 @@
-import { FeedbackView } from '../views/FeedbackView.js?v=36';
+import { FeedbackView } from '../views/FeedbackView.js?v=38';
 import { AdminView } from '../views/AdminView.js?v=36';
 
 const routes = [

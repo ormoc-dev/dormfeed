@@ -42,7 +42,7 @@ body::-webkit-scrollbar,
 body {
   font-family: var(--font-body);
   color: var(--ink);
-  background: #f5f7fb;
+  background: #ffffff;
   min-height: 100vh;
   line-height: 1.55;
   overflow-x: hidden;
